@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="28" viewBox="0 0 320 28">
+  <title>Oil stroke underline</title>
+  <path d="M6 18 C 60 8, 130 5, 190 11 S 286 20, 304 10" fill="none" stroke="#b8892f" stroke-width="6" stroke-linecap="round"/>
+  <path d="M312 4 C 312 4, 317 11, 317 14 A 5 5 0 0 1 307 14 C 307 11, 312 4, 312 4 Z" fill="#b8892f"/>
+</svg>

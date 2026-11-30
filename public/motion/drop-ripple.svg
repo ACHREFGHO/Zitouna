@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="200" viewBox="0 0 160 200">
+  <title>Golden drop and ripple</title>
+  <path d="M80 20 C 80 20, 112 64, 112 88 A 32 32 0 0 1 48 88 C 48 64, 80 20, 80 20 Z" fill="#b8892f"/>
+  <path d="M80 22 C 90 12, 106 13, 116 20 C 106 31, 90 32, 80 22 Z" fill="#4a5a2a"/>
+  <ellipse cx="80" cy="176" rx="36" ry="8" fill="none" stroke="#b8892f" stroke-width="2"/>
+  <ellipse cx="80" cy="176" rx="64" ry="14" fill="none" stroke="#b8892f" stroke-width="1.5" opacity="0.5"/>
+</svg>

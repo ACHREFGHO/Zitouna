@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="24" viewBox="0 0 64 24">
+  <title>Olive leaf</title>
+  <path d="M2 12 C 18 0, 46 0, 62 12 C 46 24, 18 24, 2 12 Z" fill="#4a5a2a"/>
+  <path d="M6 12 H 56" fill="none" stroke="#a9b57d" stroke-width="1" stroke-linecap="round"/>
+</svg>

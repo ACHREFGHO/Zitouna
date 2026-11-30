@@ -16,7 +16,7 @@ A one-page website for Zitouna, an imaginary premium Tunisian olive oil brand. I
 3. **PRODUCT.md**: brand, audience, voice, page content.
 
 ## Which skill does what
-- **Impeccable** owns visual design: layout, typography, colour, hierarchy, spacing. Use `/audit` and `/polish` after each section.
+- **Impeccable** owns visual design: layout, typography, colour, hierarchy, spacing. Use `/impeccable critique`, `/impeccable audit` and `/impeccable polish` after each section (installed with `npx impeccable install`).
 - **Emil Kowalski's skills** own motion and interaction: `/animate`, `/choreograph`, `/gestures`, `ask-sonner`, `/review-animations`, `/animation-performance`, `/mobile-native`, `/break-ui`.
 - Don't take motion rules from Impeccable or visual rules from Emil's skills, so the two never conflict.
 - At the end of each session, run `/learn-taste` to save my corrections into DESIGN.md.
@@ -33,3 +33,29 @@ A one-page website for Zitouna, an imaginary premium Tunisian olive oil brand. I
 ## Git
 - Commit after each finished section with a short, clear message, then push to `origin main`.
 - Never commit `.env` files or secrets.
+
+## Next.js 16
+@AGENTS.md
+
+## Where the project stands (Nov 30, 2026)
+Built in a claude.ai chat, now continued here in Claude Code.
+
+**Done**
+- Full one-page site in `src/`: announcement bar, header (scroll-spy, basket count, mobile menu), hero, story, olive-branch divider, oils (3 product cards), order drawer (Vaul), newsletter (Server Action in `app/actions.ts`, logs only), footer.
+- Welcome screen (`components/intro.tsx`, ~4.5 s, once per session, skippable, reduced-motion safe). The hero replays its choreography when the curtain lifts.
+- All 9 motion touches: drop lands + ripples, oil-stroke underline, rotating harvest seal, branch grows, drifting leaves, Tunisian star parallax, drop into basket + count pop, bottle fills on hover, sunrise behind the bottle.
+- Type scale is `type-*` utilities in `globals.css` (not `text-*`, so tailwind-merge doesn't drop them). Colours are Tailwind theme tokens (`bg-olive-700`, `text-gold-700`…).
+- Logo SVGs in `public/brand/`, motion SVGs in `public/motion/`, favicon `src/app/icon.svg`.
+- The site does not use shadcn components (the shadcn init failed on Windows); `lib/utils.ts` has `cn()`.
+
+**To do next**
+1. Run `npm run build` and fix any type or lint errors.
+2. Impeccable: `/impeccable critique`, then `/impeccable audit` and `/impeccable polish`, section by section. Keep the DESIGN.md colours and fonts.
+3. Emil's skills: `/review-animations`, `/mobile-native`, `/animation-performance`, `/break-ui`.
+4. Replace placeholders when the user gives them: `[PRICE]`, `[N]` trees, `[EMAIL]`, real product photos.
+5. Connect the newsletter to a real list (the TODO in `app/actions.ts`).
+6. Deploy on Vercel.
+
+**References**
+- Figma (source of truth): https://www.figma.com/design/aUSt3Ain9hLRdjG8AnfdeO — pages Design system, Logo, Homepage, Motions. Free Starter plan: very few MCP reads per month, so prefer DESIGN.md and exported screenshots.
+- GitHub: https://github.com/ACHREFGHO/Zitouna

@@ -1,62 +1,156 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { toast, Toaster } from "sonner";
-import { OILS, type Oil, type Size } from "@/lib/oils";
+import { BasketDrawer } from "@/components/basket-drawer";
 import { useLanguage } from "@/components/language-provider";
 import { OrderDrawer } from "@/components/order-drawer";
+import { formatPrice } from "@/lib/format";
+import {
+  DEFAULT_SIZE,
+  MAX_QTY,
+  OILS,
+  isOilId,
+  isSize,
+  priceOf,
+  totalsOf,
+  type BasketItem,
+  type Oil,
+  type Size,
+} from "@/lib/oils";
+
+const STORAGE_KEY = "zitouna-basket";
 
 type BasketContextValue = {
+  items: BasketItem[];
   count: number;
+  subtotal: number;
+  delivery: number;
+  total: number;
   /** Increases every time something is added, so the header can replay its drop animation */
   pulse: number;
   add: (oil: Oil, quantity?: number, size?: Size) => void;
+  setQty: (oilId: Oil["id"], size: Size, qty: number) => void;
+  remove: (oilId: Oil["id"], size: Size) => void;
+  clear: () => void;
+  /** Product drawer: choose oil, size and quantity */
   drawerOpen: boolean;
   drawerOilId: Oil["id"];
   openDrawer: (oilId?: Oil["id"]) => void;
   setDrawerOpen: (open: boolean) => void;
+  /** Basket drawer: review, checkout, confirmation */
+  basketOpen: boolean;
+  setBasketOpen: (open: boolean) => void;
 };
 
 const BasketContext = createContext<BasketContextValue | null>(null);
 
+function readSaved(): BasketItem[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
+    if (!Array.isArray(raw)) return [];
+    return raw.filter(
+      (i) => isOilId(i?.oilId) && isSize(i?.size) && Number.isInteger(i?.qty) && i.qty >= 1 && i.qty <= MAX_QTY,
+    );
+  } catch {
+    return [];
+  }
+}
+
 export function BasketProvider({ children }: { children: React.ReactNode }) {
-  const { t, dir } = useLanguage();
-  const [count, setCount] = useState(0);
+  const { t, dir, locale } = useLanguage();
+  const [items, setItems] = useState<BasketItem[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [pulse, setPulse] = useState(0);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerOilId, setDrawerOilId] = useState<Oil["id"]>(OILS[0].id);
+  const [basketOpen, setBasketOpen] = useState(false);
+
+  // The basket survives a page reload
+  useEffect(() => {
+    setItems(readSaved());
+    setLoaded(true);
+  }, []);
+  useEffect(() => {
+    if (!loaded) return;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    } catch {}
+  }, [items, loaded]);
 
   const add = useCallback(
-    (oil: Oil, quantity = 1, size: Size = "500 ml") => {
-      setCount((c) => c + quantity);
+    (oil: Oil, quantity = 1, size: Size = DEFAULT_SIZE) => {
+      setItems((prev) => {
+        const existing = prev.find((i) => i.oilId === oil.id && i.size === size);
+        if (existing) {
+          return prev.map((i) => (i === existing ? { ...i, qty: Math.min(MAX_QTY, i.qty + quantity) } : i));
+        }
+        return [...prev, { oilId: oil.id, size, qty: Math.min(MAX_QTY, quantity) }];
+      });
       setPulse((p) => p + 1);
+      const line = `${quantity} × ${size} · ${formatPrice(priceOf(oil.id, size) * quantity, locale)}`;
       toast(t.basket.added(t.oils.items[oil.id].name), {
-        description: quantity > 1 ? `${quantity} × ${size}` : size,
+        description: line,
+        action: { label: t.basket.view, onClick: () => setBasketOpen(true) },
       });
     },
-    [t],
+    [t, locale],
   );
+
+  const setQty = useCallback((oilId: Oil["id"], size: Size, qty: number) => {
+    setItems((prev) =>
+      prev.map((i) => (i.oilId === oilId && i.size === size ? { ...i, qty: Math.max(1, Math.min(MAX_QTY, qty)) } : i)),
+    );
+  }, []);
+
+  const remove = useCallback((oilId: Oil["id"], size: Size) => {
+    setItems((prev) => prev.filter((i) => !(i.oilId === oilId && i.size === size)));
+  }, []);
+
+  const clear = useCallback(() => setItems([]), []);
 
   const openDrawer = useCallback((oilId?: Oil["id"]) => {
     if (oilId) setDrawerOilId(oilId);
     setDrawerOpen(true);
   }, []);
 
-  const value = useMemo(
-    () => ({ count, pulse, add, drawerOpen, drawerOilId, openDrawer, setDrawerOpen }),
-    [count, pulse, add, drawerOpen, drawerOilId, openDrawer],
-  );
+  const value = useMemo(() => {
+    const { subtotal, delivery, total } = totalsOf(items);
+    const count = items.reduce((n, i) => n + i.qty, 0);
+    return {
+      items,
+      count,
+      subtotal,
+      delivery,
+      total,
+      pulse,
+      add,
+      setQty,
+      remove,
+      clear,
+      drawerOpen,
+      drawerOilId,
+      openDrawer,
+      setDrawerOpen,
+      basketOpen,
+      setBasketOpen,
+    };
+  }, [items, pulse, add, setQty, remove, clear, drawerOpen, drawerOilId, openDrawer, basketOpen]);
 
   return (
     <BasketContext.Provider value={value}>
       {children}
       <OrderDrawer />
+      <BasketDrawer />
       <Toaster
         dir={dir}
         position="bottom-center"
         offset={24}
         toastOptions={{
-          classNames: { description: "!text-cream-200" },
+          classNames: {
+            description: "!text-cream-200",
+            actionButton: "!bg-gold-500 !text-ink !font-semibold !rounded-full !px-3",
+          },
           style: {
             background: "var(--color-ink)",
             color: "var(--color-cream-50)",

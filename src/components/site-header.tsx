@@ -71,14 +71,16 @@ function LanguageSwitch({ className }: { className?: string }) {
 }
 
 function BasketButton() {
-  const { count, pulse } = useBasket();
+  const { count, pulse, setBasketOpen } = useBasket();
   const { t } = useLanguage();
   const reduce = useReducedMotion();
   return (
-    <a
-      href="#oils"
+    <button
+      type="button"
+      onClick={() => setBasketOpen(true)}
       aria-label={count > 0 ? t.basket.items(count) : t.basket.empty}
-      className="relative grid size-11 shrink-0 place-items-center rounded-full border-[1.5px] border-cream-200 text-ink transition-colors duration-150 hover:border-leaf-300"
+      aria-haspopup="dialog"
+      className="relative grid size-11 cursor-pointer shrink-0 place-items-center rounded-full border-[1.5px] border-cream-200 text-ink transition-colors duration-150 hover:border-leaf-300"
     >
       <svg viewBox="0 0 24 24" className="size-[22px]" fill="none" aria-hidden="true">
         <path d="M4 10h16l-1.6 9.2a2 2 0 0 1-2 1.8H7.6a2 2 0 0 1-2-1.8L4 10Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
@@ -113,7 +115,7 @@ function BasketButton() {
           {count}
         </motion.span>
       )}
-    </a>
+    </button>
   );
 }
 

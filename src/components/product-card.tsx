@@ -6,13 +6,14 @@ import { useBasket } from "@/components/basket-provider";
 import { Bottle } from "@/components/bottle";
 import { Button } from "@/components/button";
 import { useLanguage } from "@/components/language-provider";
-import type { Oil } from "@/lib/oils";
+import { formatPrice } from "@/lib/format";
+import { DEFAULT_SIZE, priceOf, type Oil } from "@/lib/oils";
 
 /** Hover: the card rises 4px with shadow-soft and oil rises inside the bottle (motion touch 8).
  *  On touch screens, the bottle fills once when the card scrolls into view. */
 export function ProductCard({ oil, index }: { oil: Oil; index: number }) {
   const { add } = useBasket();
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
   const copy = t.oils.items[oil.id];
   const reduce = useReducedMotion();
   const ref = useRef<HTMLElement>(null);
@@ -48,7 +49,7 @@ export function ProductCard({ oil, index }: { oil: Oil; index: number }) {
       <p className="type-body text-muted">{copy.notes}</p>
       <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-2">
         <p className="type-label">
-          {oil.price} <span className="type-caption font-normal text-muted">· {t.oils.size}</span>
+          {formatPrice(priceOf(oil.id, DEFAULT_SIZE), locale)} <span className="type-caption font-normal text-muted">· {t.oils.size}</span>
         </p>
         <Button onClick={() => add(oil)} aria-label={t.basket.addOil(copy.name)}>
           {t.oils.add}

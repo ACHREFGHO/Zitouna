@@ -47,12 +47,14 @@ Built in a claude.ai chat, now continued here in Claude Code.
 - Type scale is `type-*` utilities in `globals.css` (not `text-*`, so tailwind-merge doesn't drop them). Colours are Tailwind theme tokens (`bg-olive-700`, `text-gold-700`…).
 - Logo SVGs in `public/brand/`, motion SVGs in `public/motion/`, favicon `src/app/icon.svg`.
 - The site does not use shadcn components (the shadcn init failed on Windows); `lib/utils.ts` has `cn()`.
+- Three languages (EN/FR/AR, Arabic is RTL): all copy lives in `lib/i18n.ts`, provider in `components/language-provider.tsx`. Never hard-code visible text in components.
+- Shop: prices per oil and size in `lib/oils.ts` (`PRICES`, delivery 8 TND, free from 120 TND). Basket → details → review → confirmation in `components/basket-drawer.tsx`; `placeOrder` in `app/actions.ts` recomputes totals on the server and only logs the order (TODO: save it somewhere real). Payment is cash on delivery.
 
 **To do next**
 1. Run `npm run build` and fix any type or lint errors.
 2. Impeccable: `/impeccable critique`, then `/impeccable audit` and `/impeccable polish`, section by section. Keep the DESIGN.md colours and fonts.
 3. Emil's skills: `/review-animations`, `/mobile-native`, `/animation-performance`, `/break-ui`.
-4. Replace placeholders when the user gives them: `[PRICE]`, `[N]` trees, `[EMAIL]`, real product photos.
+4. Replace placeholders when the user gives them: `[N]` trees, `[EMAIL]`, real product photos.
 5. Connect the newsletter to a real list (the TODO in `app/actions.ts`).
 6. Deploy on Vercel.
 

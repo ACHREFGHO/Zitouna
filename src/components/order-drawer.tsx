@@ -7,13 +7,14 @@ import { useBasket } from "@/components/basket-provider";
 import { Bottle } from "@/components/bottle";
 import { Button } from "@/components/button";
 import { useLanguage } from "@/components/language-provider";
-import { OILS, SIZES, type Size } from "@/lib/oils";
+import { formatPrice } from "@/lib/format";
+import { MAX_QTY, OILS, SIZES, priceOf, type Size } from "@/lib/oils";
 import { cn } from "@/lib/utils";
 
 /** Order drawer (Vaul): slides up from the bottom, follows the finger, closes on swipe down. */
 export function OrderDrawer() {
   const { drawerOpen, setDrawerOpen, drawerOilId, add } = useBasket();
-  const { t, dir } = useLanguage();
+  const { t, dir, locale } = useLanguage();
   const [oilId, setOilId] = useState(drawerOilId);
   const [size, setSize] = useState<Size>("500 ml");
   const [qty, setQty] = useState(1);
@@ -64,7 +65,10 @@ export function OrderDrawer() {
               <div className="grid grid-cols-3 gap-2">
                 {SIZES.map((s) => (
                   <Chip key={s} selected={s === size} onClick={() => setSize(s)}>
-                    {s}
+                    <span className="flex flex-col items-center leading-tight">
+                      <span>{s}</span>
+                      <span className="type-caption font-normal text-muted">{formatPrice(priceOf(oil.id, s), locale)}</span>
+                    </span>
                   </Chip>
                 ))}
               </div>
@@ -81,7 +85,7 @@ export function OrderDrawer() {
                 <span className="w-8 text-center type-label tabular-nums" aria-live="polite">
                   {qty}
                 </span>
-                <StepButton label={t.drawer.more} onClick={() => setQty((q) => Math.min(12, q + 1))}>
+                <StepButton label={t.drawer.more} onClick={() => setQty((q) => Math.min(MAX_QTY, q + 1))}>
                   <Plus className="size-4" strokeWidth={1.75} />
                 </StepButton>
               </div>
@@ -94,7 +98,7 @@ export function OrderDrawer() {
                 setDrawerOpen(false);
               }}
             >
-              {t.drawer.add} · {oil.price}
+              {t.drawer.add} · {formatPrice(priceOf(oil.id, size) * qty, locale)}
             </Button>
           </div>
         </Drawer.Content>
@@ -110,7 +114,7 @@ function Chip({ selected, onClick, children }: { selected: boolean; onClick: () 
       aria-pressed={selected}
       onClick={onClick}
       className={cn(
-        "min-h-11 rounded-sm border-[1.5px] px-2 type-label transition-colors duration-150",
+        "min-h-11 rounded-sm border-[1.5px] px-2 py-1.5 type-label transition-colors duration-150",
         selected ? "border-olive-700 bg-cream-200 text-ink" : "border-leaf-300 text-ink hover:border-olive-700",
       )}
     >

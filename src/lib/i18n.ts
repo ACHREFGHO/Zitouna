@@ -17,7 +17,14 @@ export type Dictionary = {
   announcement: { lead: string; link: string; arrow: string };
   nav: { story: string; oils: string; newsletter: string; main: string; openMenu: string; closeMenu: string; backToTop: string };
   language: string;
-  basket: { empty: string; items: (n: number) => string; added: (name: string) => string; addOil: (name: string) => string };
+  basket: {
+    empty: string;
+    items: (n: number) => string;
+    added: (name: string) => string;
+    addOil: (name: string) => string;
+    view: string;
+    open: string;
+  };
   orderNow: string;
   hero: {
     eyebrow: string;
@@ -34,6 +41,50 @@ export type Dictionary = {
   story: { eyebrow: string; line1: string; line2: string; text: string; facts: { value: string; label: string }[] };
   oils: { eyebrow: string; title: string; size: string; add: string; items: Record<Oil["id"], OilCopy> };
   drawer: { oil: string; size: string; quantity: string; fewer: string; more: string; add: string };
+  checkout: {
+    steps: [string, string, string];
+    basketTitle: string;
+    empty: string;
+    emptyCta: string;
+    remove: (name: string) => string;
+    subtotal: string;
+    delivery: string;
+    free: string;
+    total: string;
+    freeLeft: (amount: string) => string;
+    freeReached: string;
+    checkout: string;
+    continue: string;
+    back: string;
+    close: string;
+    detailsTitle: string;
+    name: string;
+    phone: string;
+    phoneHint: string;
+    governorate: string;
+    chooseGovernorate: string;
+    address: string;
+    addressHint: string;
+    notes: string;
+    gift: string;
+    giftMessage: string;
+    giftHint: string;
+    reviewTitle: string;
+    deliverTo: string;
+    payment: string;
+    payOnDelivery: string;
+    payOnDeliveryNote: string;
+    estimate: string;
+    edit: string;
+    confirm: (total: string) => string;
+    placing: string;
+    errors: Record<"name" | "phone" | "governorate" | "address" | "items" | "generic", string>;
+    doneTitle: string;
+    doneText: (name: string) => string;
+    orderNumber: string;
+    payLater: (total: string) => string;
+    done: string;
+  };
   newsletter: {
     title: string;
     text: string;
@@ -65,6 +116,8 @@ const en: Dictionary = {
     items: (n) => `Basket, ${n} item${n > 1 ? "s" : ""}`,
     added: (name) => `${name} added to your basket`,
     addOil: (name) => `Add ${name} to basket`,
+    view: "View basket",
+    open: "Open basket",
   },
   orderNow: "Order now",
   hero: {
@@ -103,6 +156,57 @@ const en: Dictionary = {
     },
   },
   drawer: { oil: "Oil", size: "Size", quantity: "Quantity", fewer: "Fewer", more: "More", add: "Add to basket" },
+  checkout: {
+    steps: ["Basket", "Details", "Review"],
+    basketTitle: "Your basket",
+    empty: "Your basket is empty.",
+    emptyCta: "Discover the oils",
+    remove: (name) => `Remove ${name}`,
+    subtotal: "Subtotal",
+    delivery: "Delivery",
+    free: "Free",
+    total: "Total",
+    freeLeft: (amount) => `Add ${amount} more for free delivery`,
+    freeReached: "Free delivery unlocked",
+    checkout: "Checkout",
+    continue: "Continue",
+    back: "Back",
+    close: "Close",
+    detailsTitle: "Delivery details",
+    name: "Full name",
+    phone: "Phone",
+    phoneHint: "We call to confirm the delivery time.",
+    governorate: "Governorate",
+    chooseGovernorate: "Choose…",
+    address: "Address",
+    addressHint: "Street, building, floor, city",
+    notes: "Note for the courier (optional)",
+    gift: "This is a gift",
+    giftMessage: "Gift message (optional)",
+    giftHint: "Handwritten on a card in the box. No prices inside.",
+    reviewTitle: "Review your order",
+    deliverTo: "Delivering to",
+    payment: "Payment",
+    payOnDelivery: "Cash on delivery",
+    payOnDeliveryNote: "Pay the courier when your oil arrives. No card needed.",
+    estimate: "Delivered across Tunisia in 2 to 4 working days.",
+    edit: "Edit",
+    confirm: (total) => `Confirm order · ${total}`,
+    placing: "Placing your order…",
+    errors: {
+      name: "Please enter your full name.",
+      phone: "Please enter a phone number we can call.",
+      governorate: "Please choose a governorate.",
+      address: "Please enter a delivery address.",
+      items: "Your basket is empty.",
+      generic: "Something went wrong. Please try again.",
+    },
+    doneTitle: "Thank you. Your order is confirmed.",
+    doneText: (name) => `${name}, we'll call you within a day to arrange the delivery.`,
+    orderNumber: "Order number",
+    payLater: (total) => `You'll pay ${total} on delivery.`,
+    done: "Back to the site",
+  },
   newsletter: {
     title: "Be first for the new harvest",
     text: "One email in November when the new oil is pressed. Nothing else.",
@@ -134,6 +238,8 @@ const fr: Dictionary = {
     items: (n) => `Panier, ${n} article${n > 1 ? "s" : ""}`,
     added: (name) => `${name} ajoutée au panier`,
     addOil: (name) => `Ajouter ${name} au panier`,
+    view: "Voir le panier",
+    open: "Ouvrir le panier",
   },
   orderNow: "Commander",
   hero: {
@@ -172,6 +278,57 @@ const fr: Dictionary = {
     },
   },
   drawer: { oil: "Huile", size: "Format", quantity: "Quantité", fewer: "Moins", more: "Plus", add: "Ajouter au panier" },
+  checkout: {
+    steps: ["Panier", "Livraison", "Récapitulatif"],
+    basketTitle: "Votre panier",
+    empty: "Votre panier est vide.",
+    emptyCta: "Découvrir les huiles",
+    remove: (name) => `Retirer ${name}`,
+    subtotal: "Sous-total",
+    delivery: "Livraison",
+    free: "Offerte",
+    total: "Total",
+    freeLeft: (amount) => `Encore ${amount} pour la livraison offerte`,
+    freeReached: "Livraison offerte",
+    checkout: "Commander",
+    continue: "Continuer",
+    back: "Retour",
+    close: "Fermer",
+    detailsTitle: "Informations de livraison",
+    name: "Nom complet",
+    phone: "Téléphone",
+    phoneHint: "Nous appelons pour convenir de l'heure de livraison.",
+    governorate: "Gouvernorat",
+    chooseGovernorate: "Choisir…",
+    address: "Adresse",
+    addressHint: "Rue, immeuble, étage, ville",
+    notes: "Note pour le livreur (facultatif)",
+    gift: "C'est un cadeau",
+    giftMessage: "Message cadeau (facultatif)",
+    giftHint: "Écrit à la main sur une carte dans le coffret. Aucun prix à l'intérieur.",
+    reviewTitle: "Vérifiez votre commande",
+    deliverTo: "Livraison à",
+    payment: "Paiement",
+    payOnDelivery: "Paiement à la livraison",
+    payOnDeliveryNote: "Vous payez le livreur à la réception. Aucune carte nécessaire.",
+    estimate: "Livré partout en Tunisie en 2 à 4 jours ouvrables.",
+    edit: "Modifier",
+    confirm: (total) => `Confirmer la commande · ${total}`,
+    placing: "Envoi de votre commande…",
+    errors: {
+      name: "Veuillez saisir votre nom complet.",
+      phone: "Veuillez saisir un numéro où nous pouvons vous joindre.",
+      governorate: "Veuillez choisir un gouvernorat.",
+      address: "Veuillez saisir une adresse de livraison.",
+      items: "Votre panier est vide.",
+      generic: "Une erreur est survenue. Veuillez réessayer.",
+    },
+    doneTitle: "Merci. Votre commande est confirmée.",
+    doneText: (name) => `${name}, nous vous appelons dans la journée pour organiser la livraison.`,
+    orderNumber: "Numéro de commande",
+    payLater: (total) => `Vous paierez ${total} à la livraison.`,
+    done: "Retour au site",
+  },
   newsletter: {
     title: "Soyez les premiers pour la nouvelle récolte",
     text: "Un e-mail en novembre, quand la nouvelle huile est pressée. Rien d'autre.",
@@ -203,6 +360,8 @@ const ar: Dictionary = {
     items: (n) => `السلة، ${n} ${n === 1 ? "منتج" : n === 2 ? "منتجان" : n <= 10 ? "منتجات" : "منتجًا"}`,
     added: (name) => `أُضيف «${name}» إلى سلتك`,
     addOil: (name) => `أضف «${name}» إلى السلة`,
+    view: "عرض السلة",
+    open: "فتح السلة",
   },
   orderNow: "اطلب الآن",
   hero: {
@@ -241,6 +400,57 @@ const ar: Dictionary = {
     },
   },
   drawer: { oil: "الزيت", size: "الحجم", quantity: "الكمية", fewer: "أقل", more: "أكثر", add: "أضف إلى السلة" },
+  checkout: {
+    steps: ["السلة", "التوصيل", "المراجعة"],
+    basketTitle: "سلتك",
+    empty: "سلتك فارغة.",
+    emptyCta: "اكتشف الزيوت",
+    remove: (name) => `احذف «${name}»`,
+    subtotal: "المجموع الفرعي",
+    delivery: "التوصيل",
+    free: "مجاني",
+    total: "المجموع",
+    freeLeft: (amount) => `أضف ${amount} للحصول على توصيل مجاني`,
+    freeReached: "التوصيل مجاني",
+    checkout: "إتمام الطلب",
+    continue: "متابعة",
+    back: "رجوع",
+    close: "إغلاق",
+    detailsTitle: "معلومات التوصيل",
+    name: "الاسم الكامل",
+    phone: "الهاتف",
+    phoneHint: "نتصل بك لتحديد موعد التوصيل.",
+    governorate: "الولاية",
+    chooseGovernorate: "اختر…",
+    address: "العنوان",
+    addressHint: "الشارع، العمارة، الطابق، المدينة",
+    notes: "ملاحظة لعامل التوصيل (اختياري)",
+    gift: "هذه هدية",
+    giftMessage: "رسالة الهدية (اختياري)",
+    giftHint: "تُكتب باليد على بطاقة داخل العلبة. دون أسعار.",
+    reviewTitle: "راجع طلبك",
+    deliverTo: "التوصيل إلى",
+    payment: "الدفع",
+    payOnDelivery: "الدفع عند الاستلام",
+    payOnDeliveryNote: "تدفع لعامل التوصيل عند وصول الزيت. دون بطاقة بنكية.",
+    estimate: "توصيل إلى كامل تراب الجمهورية خلال 2 إلى 4 أيام عمل.",
+    edit: "تعديل",
+    confirm: (total) => `تأكيد الطلب · ${total}`,
+    placing: "جارٍ إرسال طلبك…",
+    errors: {
+      name: "يرجى إدخال الاسم الكامل.",
+      phone: "يرجى إدخال رقم هاتف يمكننا الاتصال به.",
+      governorate: "يرجى اختيار الولاية.",
+      address: "يرجى إدخال عنوان التوصيل.",
+      items: "سلتك فارغة.",
+      generic: "حدث خطأ ما. يرجى المحاولة مجددًا.",
+    },
+    doneTitle: "شكرًا لك. تم تأكيد طلبك.",
+    doneText: (name) => `${name}، سنتصل بك خلال يوم لترتيب التوصيل.`,
+    orderNumber: "رقم الطلب",
+    payLater: (total) => `ستدفع ${total} عند الاستلام.`,
+    done: "العودة إلى الموقع",
+  },
   newsletter: {
     title: "كن أول من يتذوق الحصاد الجديد",
     text: "رسالة واحدة في نوفمبر حين يُعصر الزيت الجديد. لا شيء غير ذلك.",

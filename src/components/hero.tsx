@@ -146,30 +146,39 @@ function LandingDrop() {
 function OilUnderline() {
   const reduce = useReducedMotion();
   return (
-    <svg
-      viewBox="0 0 320 28"
-      aria-hidden="true"
-      preserveAspectRatio="none"
-      className="pointer-events-none absolute -bottom-[0.32em] start-0 h-[0.3em] w-[104%] rtl:-scale-x-100"
-    >
-      <motion.path
-        d="M6 18 C 60 8, 130 5, 190 11 S 286 20, 304 10"
-        fill="none"
-        stroke="var(--color-gold-500)"
-        strokeWidth="6"
-        strokeLinecap="round"
-        vectorEffect="non-scaling-stroke"
-        initial={{ pathLength: reduce ? 1 : 0, opacity: reduce ? 0 : 1 }}
-        animate={{ pathLength: 1, opacity: 1 }}
+    <span aria-hidden="true" className="pointer-events-none absolute start-0 -bottom-[0.34em] h-[0.3em] w-full">
+      {/* The stroke stretches with the underlined words, so it fits every language.
+          It is revealed with a clip (not a dash animation), so it always reaches the drop on any screen width. */}
+      <motion.svg
+        viewBox="0 0 320 28"
+        preserveAspectRatio="none"
+        className="absolute inset-0 size-full overflow-visible rtl:-scale-x-100"
+        initial={{ clipPath: reduce ? "inset(-60% -4% -60% -4%)" : "inset(-60% 100% -60% -4%)", opacity: reduce ? 0 : 1 }}
+        animate={{ clipPath: "inset(-60% -4% -60% -4%)", opacity: 1 }}
         transition={{ duration: reduce ? 0.4 : 1.2, delay: reduce ? 0.2 : 1.5, ease: EASE }}
-      />
-      <motion.path
-        d="M312 4 C 312 4, 317 11, 317 14 A 5 5 0 0 1 307 14 C 307 11, 312 4, 312 4 Z"
-        fill="var(--color-gold-500)"
-        initial={{ opacity: 0, y: reduce ? 0 : -6 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3, delay: reduce ? 0.2 : 2.6, ease: "easeOut" }}
-      />
-    </svg>
+      >
+        <path
+          d="M4 18 C 60 8, 130 5, 190 11 S 292 20, 316 9"
+          fill="none"
+          stroke="var(--color-gold-500)"
+          strokeWidth="6"
+          strokeLinecap="round"
+          vectorEffect="non-scaling-stroke"
+        />
+      </motion.svg>
+      {/* The drop keeps its own shape and size (in em, so it scales with the headline)
+          and hangs from the tip of the stroke, like oil dripping from the end of a pour */}
+      <motion.span
+        className="absolute end-0 top-[30%] block w-[0.11em] ltr:translate-x-1/2 rtl:-translate-x-1/2"
+        style={{ originY: 0 }}
+        initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.5, y: "-0.04em" }}
+        animate={{ opacity: 1, scale: 1, y: reduce ? 0 : "0.05em" }}
+        transition={{ duration: reduce ? 0.3 : 0.5, delay: reduce ? 0.2 : 2.55, ease: EASE }}
+      >
+        <svg viewBox="8 -4 116 156" className="block h-auto w-full">
+          <path d={DROP_PATH} fill="var(--color-gold-500)" />
+        </svg>
+      </motion.span>
+    </span>
   );
 }

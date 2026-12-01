@@ -209,9 +209,12 @@ export function BasketDrawer() {
         <Drawer.Content
           dir={dir}
           className={cn(
-            "fixed z-50 flex flex-col bg-cream-50 shadow-soft outline-none",
+            // The cream reaches the screen edge; the content stays clear of the home bar (bottom inset)
+            // and, for the side panel on a phone in landscape, of the notch (left or right inset).
+            "fixed z-50 flex flex-col bg-cream-50 pb-[env(safe-area-inset-bottom)] shadow-soft outline-none",
             wide
-              ? "inset-y-0 w-[min(460px,100vw)] " + (dir === "rtl" ? "left-0 rounded-r-md" : "right-0 rounded-l-md")
+              ? "inset-y-0 w-[min(460px,100vw)] " +
+                  (dir === "rtl" ? "left-0 rounded-r-md pl-[env(safe-area-inset-left)]" : "right-0 rounded-l-md pr-[env(safe-area-inset-right)]")
               : "inset-x-0 bottom-0 max-h-[94dvh] rounded-t-md",
           )}
         >
@@ -241,7 +244,7 @@ export function BasketDrawer() {
             </div>
             <Drawer.Close
               aria-label={t.checkout.close}
-              className="-me-2 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-ink hover:bg-cream-200"
+              className="-me-2 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-ink transition-colors duration-150 hover:bg-cream-200 active:bg-cream-200"
             >
               <X className="size-5" strokeWidth={1.5} />
             </Drawer.Close>
@@ -360,7 +363,7 @@ function BasketStep({ errorEmpty, swipe }: { errorEmpty: boolean; swipe: boolean
         <button
           type="button"
           onClick={undo}
-          className="-me-2 min-h-11 cursor-pointer rounded-full px-3 type-label text-olive-700 underline underline-offset-4 hover:text-ink"
+          className="-me-2 min-h-11 cursor-pointer rounded-full px-3 type-label text-olive-700 underline underline-offset-4 transition-colors duration-150 hover:text-ink active:text-ink"
         >
           {t.checkout.undo}
         </button>
@@ -380,7 +383,7 @@ function BasketStep({ errorEmpty, swipe }: { errorEmpty: boolean; swipe: boolean
           <a
             href="#oils"
             onClick={() => setBasketOpen(false)}
-            className="type-label text-olive-700 underline underline-offset-4 hover:text-ink"
+            className="inline-flex min-h-11 items-center px-2 type-label text-olive-700 underline underline-offset-4 transition-colors duration-150 hover:text-ink active:text-ink"
           >
             {t.checkout.emptyCta}
           </a>
@@ -481,7 +484,7 @@ function BasketLine({ item, swipe, onRemove }: { item: BasketItem; swipe: boolea
               type="button"
               onClick={onRemove}
               aria-label={t.checkout.remove(name)}
-              className="-me-2 -mt-2 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-muted hover:bg-cream-200 hover:text-clay-600"
+              className="-me-2 -mt-2 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-muted transition-colors duration-150 hover:bg-cream-200 hover:text-clay-600 active:bg-cream-200"
             >
               <Trash2 className="size-4" strokeWidth={1.75} />
             </button>
@@ -521,7 +524,7 @@ function DetailsStep({
   return (
     <form className="flex flex-col gap-5 py-2" onSubmit={(e) => e.preventDefault()} noValidate>
       <Field label={t.checkout.name} error={errors.includes("name") ? t.checkout.errors.name : undefined}>
-        {(p) => <input {...p} autoComplete="name" value={details.name} onChange={(e) => set("name", e.target.value)} />}
+        {(p) => <input {...p} autoComplete="name" autoCapitalize="words" enterKeyHint="next" value={details.name} onChange={(e) => set("name", e.target.value)} />}
       </Field>
       <Field
         label={t.checkout.phone}
@@ -535,6 +538,7 @@ function DetailsStep({
             dir="ltr"
             inputMode="tel"
             autoComplete="tel"
+            enterKeyHint="next"
             placeholder="+216 XX XXX XXX"
             value={details.phone}
             onChange={(e) => set("phone", e.target.value)}
@@ -573,7 +577,7 @@ function DetailsStep({
         )}
       </Field>
       <Field label={t.checkout.notes}>
-        {(p) => <input {...p} value={details.notes} onChange={(e) => set("notes", e.target.value)} />}
+        {(p) => <input {...p} enterKeyHint="done" value={details.notes} onChange={(e) => set("notes", e.target.value)} />}
       </Field>
 
       <label className="flex min-h-11 cursor-pointer items-center gap-3">
@@ -632,7 +636,7 @@ function ReviewStep({ details, governorate, onEdit }: { details: Details; govern
       <section className="flex flex-col gap-2 rounded-md bg-cream-200 p-4">
         <div className="flex items-center justify-between">
           <h3 className="type-eyebrow text-gold-700">{t.checkout.deliverTo}</h3>
-          <button type="button" onClick={onEdit} className="min-h-11 cursor-pointer type-caption text-olive-700 underline underline-offset-4">
+          <button type="button" onClick={onEdit} className="-mx-2 min-h-11 min-w-11 cursor-pointer px-2 type-caption text-olive-700 underline underline-offset-4 transition-colors duration-150 active:text-ink">
             {t.checkout.edit}
           </button>
         </div>

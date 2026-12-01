@@ -57,7 +57,8 @@ function LanguageSwitch({ className }: { className?: string }) {
             aria-label={LOCALE_META[l].name}
             onClick={() => setLocale(l)}
             className={cn(
-              "grid min-h-11 min-w-8 cursor-pointer place-items-center rounded-sm px-1 transition-colors duration-150",
+              // 32px wide to the eye, 44px to the finger: the hit area reaches into the gaps beside the dots
+              "relative grid min-h-11 min-w-8 cursor-pointer place-items-center rounded-sm px-1 transition-colors duration-150 before:absolute before:inset-y-0 before:-inset-x-1.5 active:text-ink",
               l === "ar" && "font-arabic text-[1.0625rem]",
               locale === l ? "type-label text-ink" : "type-caption text-muted hover:text-ink",
             )}
@@ -80,7 +81,7 @@ function BasketButton() {
       onClick={() => setBasketOpen(true)}
       aria-label={count > 0 ? t.basket.items(count) : t.basket.empty}
       aria-haspopup="dialog"
-      className="relative grid size-11 cursor-pointer shrink-0 place-items-center rounded-full border-[1.5px] border-cream-200 text-ink transition-colors duration-150 hover:border-leaf-300"
+      className="relative grid size-11 cursor-pointer shrink-0 place-items-center rounded-full border-[1.5px] border-cream-200 text-ink transition-colors duration-150 hover:border-leaf-300 active:bg-cream-200"
     >
       <svg viewBox="0 0 24 24" className="size-[22px]" fill="none" aria-hidden="true">
         <path d="M4 10h16l-1.6 9.2a2 2 0 0 1-2 1.8H7.6a2 2 0 0 1-2-1.8L4 10Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
@@ -148,7 +149,7 @@ export function SiteHeader() {
         </nav>
         <button
           type="button"
-          className="-ms-2.5 grid size-11 place-items-center rounded-full lg:hidden"
+          className="-ms-2.5 grid size-11 place-items-center rounded-full transition-colors duration-150 active:bg-cream-200 lg:hidden"
           aria-label={menuOpen ? t.nav.closeMenu : t.nav.openMenu}
           aria-expanded={menuOpen}
           aria-controls="mobile-menu"
@@ -187,7 +188,7 @@ export function SiteHeader() {
             <ul className="shell flex flex-col gap-1 py-4">
               {links.map((l) => (
                 <li key={l.id}>
-                  <a href={`#${l.id}`} className="block py-3 type-heading" onClick={() => setMenuOpen(false)}>
+                  <a href={`#${l.id}`} className="block py-3 type-heading transition-colors duration-150 active:text-olive-700" onClick={() => setMenuOpen(false)}>
                     {l.label}
                   </a>
                 </li>

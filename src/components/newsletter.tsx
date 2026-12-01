@@ -35,6 +35,10 @@ export function Newsletter() {
               type="email"
               dir="ltr"
               autoComplete="email"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              enterKeyHint="send"
               placeholder={t.newsletter.placeholder}
               required
               aria-invalid={state.status === "error"}

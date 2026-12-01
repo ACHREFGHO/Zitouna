@@ -277,7 +277,8 @@ function Intro({ onFinish }: { onFinish: () => void }) {
       <button
         type="button"
         onClick={finish}
-        className="absolute end-6 bottom-6 rounded-full px-4 py-2 type-caption text-muted transition-colors duration-150 hover:text-ink"
+        // 44px tall, and clear of the home bar (and of the notch in landscape)
+        className="absolute end-[max(1.5rem,env(safe-area-inset-right))] bottom-[calc(1.5rem+env(safe-area-inset-bottom))] min-h-11 rounded-full px-4 type-caption text-muted transition-colors duration-150 hover:text-ink active:text-ink rtl:end-[max(1.5rem,env(safe-area-inset-left))]"
       >
         {t.intro.skip}
       </button>

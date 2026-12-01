@@ -1,5 +1,16 @@
 @import "tailwindcss";
 
+/* hover: only for a real mouse or trackpad. Tailwind's default checks (hover: hover) alone, which some
+   Android phones claim; with (pointer: fine) a tap can never leave a hover state stuck on.
+   group-hover: and every other hover-based variant follow this definition. */
+@custom-variant hover {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      @slot;
+    }
+  }
+}
+
 /* Zitouna design tokens. Source of truth: DESIGN.md and the Figma "Zitouna" variables. */
 @theme {
   --color-cream-50: #f7f2e7;
@@ -82,15 +93,19 @@
   line-height: 1.25rem;
 }
 
-/* Page shell: 1200px of content, 32px gutter on mobile, 64px on desktop */
+/* Page shell: 1200px of content, 32px gutter on mobile, 64px on desktop.
+   Phones in landscape: the page paints under the notch (viewport-fit=cover), so the gutter grows to the
+   safe-area inset when that is wider. Insets are physical (left/right), which is right in Arabic too. */
 @utility shell {
   margin-inline: auto;
   width: 100%;
   max-width: calc(1200px + 2 * 2rem);
-  padding-inline: 2rem;
+  padding-left: max(2rem, env(safe-area-inset-left, 0px));
+  padding-right: max(2rem, env(safe-area-inset-right, 0px));
   @media (width >= 64rem) {
     max-width: calc(1200px + 2 * 4rem);
-    padding-inline: 4rem;
+    padding-left: max(4rem, env(safe-area-inset-left, 0px));
+    padding-right: max(4rem, env(safe-area-inset-right, 0px));
   }
 }
 
@@ -117,6 +132,23 @@
     font-family: var(--zt-sans);
     font-size: 1rem;
     line-height: 1.625rem;
+  }
+  /* Controls: no double-tap-zoom wait before the click, and a long press doesn't select the label
+     or open the iOS callout. Content (order number, addresses, body text) stays selectable. */
+  button,
+  [role="button"],
+  summary,
+  label {
+    touch-action: manipulation;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  a,
+  input,
+  select,
+  textarea {
+    touch-action: manipulation;
   }
   :focus-visible {
     outline: 2px solid var(--color-olive-700);

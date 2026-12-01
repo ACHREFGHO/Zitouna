@@ -33,7 +33,7 @@ export function OrderDrawer() {
     <Drawer.Root open={drawerOpen} onOpenChange={setDrawerOpen}>
       <Drawer.Portal>
         <Drawer.Overlay className="fixed inset-0 z-50 bg-ink/45" />
-        <Drawer.Content dir={dir} className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[92dvh] max-w-xl flex-col rounded-t-md bg-cream-50 shadow-soft outline-none">
+        <Drawer.Content dir={dir} className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[92dvh] max-w-xl flex-col rounded-t-md bg-cream-50 pb-[env(safe-area-inset-bottom)] shadow-soft outline-none">
           {/* Vaul's handle: a 44px hit area around the visible bar (styled in globals.css) */}
           <Drawer.Handle className="shrink-0" />
           {/* Scrolls on short phones; Vaul only drags the sheet once this is scrolled back to the top */}
@@ -117,7 +117,8 @@ function Chip({ selected, onClick, children }: { selected: boolean; onClick: () 
       aria-pressed={selected}
       onClick={onClick}
       className={cn(
-        "min-h-11 rounded-sm border-[1.5px] px-2 py-1.5 type-label transition-colors duration-150",
+        // Responds the instant the finger lands (the tap highlight is off site-wide)
+        "min-h-11 rounded-sm border-[1.5px] px-2 py-1.5 type-label transition-[scale,background-color,border-color] duration-150 ease-oil active:scale-[0.97] motion-reduce:active:scale-100",
         selected ? "border-olive-700 bg-cream-200 text-ink" : "border-leaf-300 text-ink hover:border-olive-700",
       )}
     >

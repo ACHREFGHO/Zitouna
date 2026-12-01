@@ -41,7 +41,14 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
+  // The browser bar takes the colour of the sticky header (cream-50), the part of the page that stays on top.
+  // The site has one (light) theme, so one value; colorScheme keeps native controls light in OS dark mode.
   themeColor: "#f7f2e7",
+  colorScheme: "light",
+  // Paint edge to edge (under the notch in landscape); content is padded back with env(safe-area-inset-*).
+  viewportFit: "cover",
+  // Android Chrome: the keyboard shrinks the layout, so dvh-sized drawers stay above it.
+  interactiveWidget: "resizes-content",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -5,6 +5,7 @@ import { toast, Toaster } from "sonner";
 import { BasketDrawer } from "@/components/basket-drawer";
 import { useLanguage } from "@/components/language-provider";
 import { OrderDrawer } from "@/components/order-drawer";
+import { ToastCard } from "@/components/toast-card";
 import { formatPrice } from "@/lib/format";
 import {
   DEFAULT_SIZE,
@@ -22,6 +23,7 @@ import {
 const STORAGE_KEY = "zitouna-basket";
 /** Vaul closes in 500ms on a strong ease-out; by 350ms the sheet is almost gone. */
 const DRAWER_SETTLE_MS = 350;
+const ADDED_TOAST_ID = "basket-added";
 
 type AddOptions = { afterDrawerClose?: boolean };
 
@@ -95,10 +97,20 @@ export function BasketProvider({ children }: { children: React.ReactNode }) {
       const line = `${quantity} × ${size} · ${formatPrice(priceOf(oil.id, size) * quantity, locale)}`;
       const feedback = () => {
         setPulse((p) => p + 1);
-        toast(t.basket.added(t.oils.items[oil.id].name), {
-          description: line,
-          action: { label: t.basket.view, onClick: () => setBasketOpen(true) },
-        });
+        // One "added" toast, updated in place: adding three oils quickly doesn't stack three toasts.
+        // Updating restarts Sonner's timer, so the latest add always gets the full time.
+        // 6s, not the default 4s: it carries an action, and the visitor needs time to reach it.
+        toast.custom(
+          (id) => (
+            <ToastCard
+              id={id}
+              title={t.basket.added(t.oils.items[oil.id].name)}
+              description={line}
+              action={{ label: t.basket.view, onClick: () => setBasketOpen(true) }}
+            />
+          ),
+          { id: ADDED_TOAST_ID, duration: 6000 },
+        );
       };
       // From the order drawer: wait until the sheet has mostly slid away, so the drop into the
       // basket isn't hidden behind the overlay and the toast doesn't cross the sheet going down.
@@ -107,6 +119,12 @@ export function BasketProvider({ children }: { children: React.ReactNode }) {
     },
     [t, locale],
   );
+
+  // A drawer is a modal: while it's open, the page behind (toasts included) can't be touched, so a toast
+  // would sit over the sheet's buttons, unswipeable. Once a drawer opens, the drawer itself is the feedback.
+  useEffect(() => {
+    if (drawerOpen || basketOpen) toast.dismiss();
+  }, [drawerOpen, basketOpen]);
 
   const setQty = useCallback((oilId: Oil["id"], size: Size, qty: number) => {
     setItems((prev) =>
@@ -167,23 +185,15 @@ export function BasketProvider({ children }: { children: React.ReactNode }) {
       {children}
       <OrderDrawer />
       <BasketDrawer />
+      {/* Toasts are headless (ToastCard): Sonner only positions, stacks, times and swipes them.
+          Bottom-centre, so they swipe down to dismiss, the way they came in. The bottom offset adds the
+          safe area, so a toast never sits under the home indicator. */}
       <Toaster
         dir={dir}
         position="bottom-center"
         offset={24}
-        toastOptions={{
-          classNames: {
-            description: "!text-cream-200",
-            actionButton: "!bg-gold-500 !text-ink !font-semibold !rounded-full !px-3",
-          },
-          style: {
-            background: "var(--color-ink)",
-            color: "var(--color-cream-50)",
-            border: "none",
-            borderRadius: "var(--radius-md)",
-            fontFamily: "var(--zt-sans)",
-          },
-        }}
+        mobileOffset={{ bottom: "calc(16px + env(safe-area-inset-bottom))", left: 16, right: 16 }}
+        containerAriaLabel={t.notifications}
       />
     </BasketContext.Provider>
   );

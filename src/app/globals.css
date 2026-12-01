@@ -150,6 +150,15 @@
   cursor: grabbing;
 }
 
+/* Sonner's reduced-motion rule turns off every transition, so toasts pop in and out abruptly.
+   DESIGN.md: fades only. Keep the opacity fade; positions still change instantly (no movement).
+   Higher specificity than Sonner's own !important rule. */
+@media (prefers-reduced-motion: reduce) {
+  [data-sonner-toaster] [data-sonner-toast] {
+    transition: opacity 200ms ease !important;
+  }
+}
+
 /* Vaul ships no reduced-motion rule: its drawers would still slide. DESIGN.md says fades only.
    !important because Vaul injects its own, more specific, animation rules at runtime.
    Dragging still follows the finger: that motion is the visitor's own. */

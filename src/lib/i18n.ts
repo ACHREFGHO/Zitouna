@@ -17,6 +17,8 @@ export type Dictionary = {
   announcement: { lead: string; link: string; arrow: string };
   nav: { story: string; oils: string; newsletter: string; main: string; openMenu: string; closeMenu: string; backToTop: string };
   language: string;
+  /** Screen-reader name of the toast area (Sonner adds the Alt+T shortcut after it) */
+  notifications: string;
   basket: {
     empty: string;
     items: (n: number) => string;
@@ -114,6 +116,7 @@ const en: Dictionary = {
     backToTop: "Zitouna, back to top",
   },
   language: "Language",
+  notifications: "Notifications",
   basket: {
     empty: "Basket, empty",
     items: (n) => `Basket, ${n} item${n > 1 ? "s" : ""}`,
@@ -238,6 +241,7 @@ const fr: Dictionary = {
     backToTop: "Zitouna, retour en haut",
   },
   language: "Langue",
+  notifications: "Notifications",
   basket: {
     empty: "Panier, vide",
     items: (n) => `Panier, ${n} article${n > 1 ? "s" : ""}`,
@@ -362,6 +366,7 @@ const ar: Dictionary = {
     backToTop: "زيتونة، العودة إلى الأعلى",
   },
   language: "اللغة",
+  notifications: "الإشعارات",
   basket: {
     empty: "السلة فارغة",
     items: (n) => `السلة، ${n} ${n === 1 ? "منتج" : n === 2 ? "منتجان" : n <= 10 ? "منتجات" : "منتجًا"}`,

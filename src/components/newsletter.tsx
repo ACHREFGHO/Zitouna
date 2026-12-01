@@ -1,7 +1,6 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
-import { toast } from "sonner";
+import { useActionState } from "react";
 import { subscribe, type SubscribeState } from "@/app/actions";
 import { Button } from "@/components/button";
 import { useLanguage } from "@/components/language-provider";
@@ -13,12 +12,8 @@ export function Newsletter() {
   const { t } = useLanguage();
   const [state, action, pending] = useActionState(subscribe, initial);
 
-  useEffect(() => {
-    if (state.status === "success") toast(t.newsletter.success);
-    // Only when a new result arrives, not when the language changes
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state]);
-
+  // Success and errors are confirmed right under the field, where the visitor is looking, and read once
+  // by screen readers (aria-live). No toast as well: it said the same thing twice, and was announced twice.
   const message = state.status === "error" ? t.newsletter.invalid : state.status === "success" ? t.newsletter.success : "";
 
   return (

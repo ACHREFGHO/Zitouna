@@ -34,8 +34,10 @@ export function OrderDrawer() {
       <Drawer.Portal>
         <Drawer.Overlay className="fixed inset-0 z-50 bg-ink/45" />
         <Drawer.Content dir={dir} className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[92dvh] max-w-xl flex-col rounded-t-md bg-cream-50 shadow-soft outline-none">
-          <div className="mx-auto mt-3 h-1 w-10 shrink-0 rounded-full bg-leaf-300" aria-hidden="true" />
-          <div className="flex flex-col gap-6 overflow-y-auto px-6 pt-5 pb-8">
+          {/* Vaul's handle: a 44px hit area around the visible bar (styled in globals.css) */}
+          <Drawer.Handle className="shrink-0" />
+          {/* Scrolls on short phones; Vaul only drags the sheet once this is scrolled back to the top */}
+          <div className="flex flex-col gap-6 overflow-y-auto overscroll-contain px-6 pt-5 pb-8">
             <div className="flex items-center gap-4">
               <div className="grid h-24 w-20 shrink-0 place-items-center rounded-md bg-cream-200">
                 <div className="w-8">

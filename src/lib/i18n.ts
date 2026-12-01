@@ -47,6 +47,9 @@ export type Dictionary = {
     empty: string;
     emptyCta: string;
     remove: (name: string) => string;
+    /** Shown in place of a line that was just removed, with an Undo button */
+    removed: (name: string) => string;
+    undo: string;
     subtotal: string;
     delivery: string;
     free: string;
@@ -162,6 +165,8 @@ const en: Dictionary = {
     empty: "Your basket is empty.",
     emptyCta: "Discover the oils",
     remove: (name) => `Remove ${name}`,
+    removed: (name) => `${name} removed`,
+    undo: "Undo",
     subtotal: "Subtotal",
     delivery: "Delivery",
     free: "Free",
@@ -284,6 +289,8 @@ const fr: Dictionary = {
     empty: "Votre panier est vide.",
     emptyCta: "Découvrir les huiles",
     remove: (name) => `Retirer ${name}`,
+    removed: (name) => `${name} retiré du panier`,
+    undo: "Annuler",
     subtotal: "Sous-total",
     delivery: "Livraison",
     free: "Offerte",
@@ -406,6 +413,8 @@ const ar: Dictionary = {
     empty: "سلتك فارغة.",
     emptyCta: "اكتشف الزيوت",
     remove: (name) => `احذف «${name}»`,
+    removed: (name) => `حُذف «${name}» من السلة`,
+    undo: "تراجع",
     subtotal: "المجموع الفرعي",
     delivery: "التوصيل",
     free: "مجاني",

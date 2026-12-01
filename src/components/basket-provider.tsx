@@ -36,6 +36,7 @@ type BasketContextValue = {
   add: (oil: Oil, quantity?: number, size?: Size, options?: AddOptions) => void;
   setQty: (oilId: Oil["id"], size: Size, qty: number) => void;
   remove: (oilId: Oil["id"], size: Size) => void;
+  restore: (item: BasketItem, index: number) => void;
   clear: () => void;
   /** Product drawer: choose oil, size and quantity */
   drawerOpen: boolean;
@@ -117,6 +118,19 @@ export function BasketProvider({ children }: { children: React.ReactNode }) {
     setItems((prev) => prev.filter((i) => !(i.oilId === oilId && i.size === size)));
   }, []);
 
+  /** Undo a removal: put the line back where it was (merging if the same oil and size was added since). */
+  const restore = useCallback((item: BasketItem, index: number) => {
+    setItems((prev) => {
+      const existing = prev.find((i) => i.oilId === item.oilId && i.size === item.size);
+      if (existing) {
+        return prev.map((i) => (i === existing ? { ...i, qty: Math.min(MAX_QTY, i.qty + item.qty) } : i));
+      }
+      const next = [...prev];
+      next.splice(Math.min(index, next.length), 0, item);
+      return next;
+    });
+  }, []);
+
   const clear = useCallback(() => setItems([]), []);
 
   const openDrawer = useCallback((oilId?: Oil["id"]) => {
@@ -137,6 +151,7 @@ export function BasketProvider({ children }: { children: React.ReactNode }) {
       add,
       setQty,
       remove,
+      restore,
       clear,
       drawerOpen,
       drawerOilId,
@@ -145,7 +160,7 @@ export function BasketProvider({ children }: { children: React.ReactNode }) {
       basketOpen,
       setBasketOpen,
     };
-  }, [items, pulse, add, setQty, remove, clear, drawerOpen, drawerOilId, openDrawer, basketOpen]);
+  }, [items, pulse, add, setQty, remove, restore, clear, drawerOpen, drawerOilId, openDrawer, basketOpen]);
 
   return (
     <BasketContext.Provider value={value}>

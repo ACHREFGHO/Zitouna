@@ -1,8 +1,17 @@
 "use client";
 
-import { useEffect, useId, useState, useTransition } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { Drawer } from "vaul";
-import { AnimatePresence, motion, useReducedMotion, type Variants } from "motion/react";
+import {
+  AnimatePresence,
+  animate,
+  motion,
+  useMotionValue,
+  useReducedMotion,
+  useTransform,
+  type PanInfo,
+  type Variants,
+} from "motion/react";
 import { ArrowLeft, Minus, Plus, Trash2, X } from "lucide-react";
 import { placeOrder, type OrderField } from "@/app/actions";
 import { useBasket } from "@/components/basket-provider";
@@ -11,7 +20,7 @@ import { Button } from "@/components/button";
 import { useLanguage } from "@/components/language-provider";
 import { DROP_PATH, LEAF_PATH } from "@/components/logo";
 import { formatPrice } from "@/lib/format";
-import { FREE_DELIVERY_FROM, GOVERNORATES, MAX_QTY, OILS, priceOf } from "@/lib/oils";
+import { FREE_DELIVERY_FROM, GOVERNORATES, MAX_QTY, OILS, priceOf, type BasketItem } from "@/lib/oils";
 import { cn } from "@/lib/utils";
 
 type Step = "basket" | "details" | "review" | "done";
@@ -57,6 +66,60 @@ function stepVariants(rtl: boolean, reduce: boolean): Variants {
   };
 }
 
+/** Vaul's own sheet timing (500ms, iOS curve), so a height change feels like the same object moving. */
+const SHEET = { duration: 0.5, ease: [0.32, 0.72, 0, 1] as const };
+
+/**
+ * Bottom sheet only: the scroll body's height follows its content, as a MotionValue (no re-render).
+ * When the step changes, the new height is animated with the sheet's own curve. Changes inside a step
+ * (a line removed, the gift field opening) already animate themselves, so the body follows them 1:1.
+ * Reduced motion: the height simply jumps, no movement.
+ */
+function useSheetHeight(step: Step, enabled: boolean, reduce: boolean) {
+  const height = useMotionValue(0);
+  const stepRef = useRef(step);
+  useLayoutEffect(() => {
+    stepRef.current = step;
+  }, [step]);
+
+  // A callback ref, not an effect: the drawer's portal renders its content a moment after it opens,
+  // so the observer attaches whenever the element actually appears (React 19 runs the returned cleanup).
+  const measure = useCallback(
+    (el: HTMLDivElement | null) => {
+      if (!el || !enabled) return;
+      let measuredStep: Step | null = null;
+      // ResizeObserver reports before the first paint, so the sheet never shows at height 0
+      const observer = new ResizeObserver(() => {
+        const next = el.offsetHeight;
+        if (measuredStep !== null && measuredStep !== stepRef.current && !reduce) {
+          animate(height, next, SHEET);
+        } else {
+          height.jump(next);
+        }
+        measuredStep = stepRef.current;
+      });
+      observer.observe(el);
+      return () => observer.disconnect();
+    },
+    [enabled, reduce, height],
+  );
+
+  return [measure, height] as const;
+}
+
+/** Phones and tablets: swipe gestures on basket lines. Mouse and trackpad keep the visible buttons only. */
+function useCoarsePointer() {
+  const [coarse, setCoarse] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(pointer: coarse)");
+    const update = () => setCoarse(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+  return coarse;
+}
+
 function useWideScreen() {
   const [wide, setWide] = useState(false);
   useEffect(() => {
@@ -77,11 +140,13 @@ export function BasketDrawer() {
   const basket = useBasket();
   const { t, dir, locale } = useLanguage();
   const wide = useWideScreen();
+  const coarse = useCoarsePointer();
   const reduce = useReducedMotion();
   // Remember which way the flow moved, so Back slides the other way (spatial consistency)
   const [{ step, forward }, setFlow] = useState<{ step: Step; forward: boolean }>({ step: "basket", forward: true });
   const setStep = (next: Step) =>
     setFlow((f) => ({ step: next, forward: STEP_ORDER.indexOf(next) >= STEP_ORDER.indexOf(f.step) }));
+  const [measureSheet, sheetHeight] = useSheetHeight(step, basket.basketOpen && !wide, !!reduce);
   const [details, setDetails] = useState<Details>(EMPTY_DETAILS);
   const [errors, setErrors] = useState<OrderField[]>([]);
   const [failed, setFailed] = useState(false);
@@ -150,7 +215,8 @@ export function BasketDrawer() {
               : "inset-x-0 bottom-0 max-h-[94dvh] rounded-t-md",
           )}
         >
-          {!wide && <div className="mx-auto mt-3 h-1 w-10 shrink-0 rounded-full bg-leaf-300" aria-hidden="true" />}
+          {/* Vaul's handle: a 44px hit area around the visible bar (styled in globals.css) */}
+          {!wide && <Drawer.Handle className="shrink-0" />}
 
           {/* Header */}
           <div className="flex items-start justify-between gap-4 px-6 pt-5 pb-4">
@@ -181,26 +247,33 @@ export function BasketDrawer() {
             </Drawer.Close>
           </div>
 
-          {/* Body */}
-          <div className="flex-1 overflow-y-auto px-6 pb-4">
-            <AnimatePresence mode="wait" initial={false} custom={forward}>
-              <motion.div
-                key={step}
-                custom={forward}
-                variants={stepVariants(dir === "rtl", !!reduce)}
-                initial="enter"
-                animate="center"
-                exit="exit"
-              >
-                {step === "basket" && <BasketStep errorEmpty={errors.includes("items")} />}
-                {step === "details" && <DetailsStep details={details} setDetails={setDetails} errors={errors} />}
-                {step === "review" && (
-                  <ReviewStep details={details} governorate={governorateName(details.governorate)} onEdit={() => setStep("details")} />
-                )}
-                {step === "done" && confirmation && <DoneStep {...confirmation} />}
-              </motion.div>
-            </AnimatePresence>
-          </div>
+          {/* Body. On phones its height follows the content, so the sheet's top edge glides
+              between checkout steps instead of jumping. `overscroll-contain` keeps a scroll that
+              hits the end from bouncing the page; Vaul only takes over the drag at scrollTop 0. */}
+          <motion.div
+            className={cn("overflow-y-auto overscroll-contain", wide ? "flex-1" : "min-h-0 shrink")}
+            style={wide ? undefined : { height: sheetHeight }}
+          >
+            <div ref={measureSheet} className="px-6 pb-4">
+              <AnimatePresence mode="wait" initial={false} custom={forward}>
+                <motion.div
+                  key={step}
+                  custom={forward}
+                  variants={stepVariants(dir === "rtl", !!reduce)}
+                  initial="enter"
+                  animate="center"
+                  exit="exit"
+                >
+                  {step === "basket" && <BasketStep errorEmpty={errors.includes("items")} swipe={!wide && coarse} />}
+                  {step === "details" && <DetailsStep details={details} setDetails={setDetails} errors={errors} />}
+                  {step === "review" && (
+                    <ReviewStep details={details} governorate={governorateName(details.governorate)} onEdit={() => setStep("details")} />
+                  )}
+                  {step === "done" && confirmation && <DoneStep {...confirmation} />}
+                </motion.div>
+              </AnimatePresence>
+            </div>
+          </motion.div>
 
           {/* Footer: totals and the next action */}
           {step !== "done" && basket.items.length > 0 && (
@@ -255,76 +328,181 @@ export function BasketDrawer() {
 
 /* --------------------------------- Steps --------------------------------- */
 
-function BasketStep({ errorEmpty }: { errorEmpty: boolean }) {
-  const { items, setQty, remove, setBasketOpen } = useBasket();
-  const { t, locale } = useLanguage();
+function BasketStep({ errorEmpty, swipe }: { errorEmpty: boolean; swipe: boolean }) {
+  const { items, remove, restore, setBasketOpen } = useBasket();
+  const { t } = useLanguage();
+  const reduce = useReducedMotion();
+  // The last line removed (by swipe or by the bin button), offered back with Undo until the step closes
+  const [removed, setRemoved] = useState<{ item: BasketItem; index: number } | null>(null);
+
+  const removeAt = (item: BasketItem, index: number) => {
+    setRemoved({ item, index });
+    remove(item.oilId, item.size);
+  };
+  const undo = () => {
+    if (!removed) return;
+    restore(removed.item, removed.index);
+    setRemoved(null);
+  };
+
+  // A line leaves by collapsing (after a swipe it has already slid out); reduced motion: fade only
+  const rowMotion = {
+    initial: reduce ? { opacity: 0 } : { opacity: 0, height: 0 },
+    animate: reduce ? { opacity: 1 } : { opacity: 1, height: "auto" },
+    exit: reduce ? { opacity: 0 } : { opacity: 0, height: 0 },
+    transition: { duration: 0.25, ease: EASE_OUT },
+  };
+
+  const undoRow = removed && (
+    <motion.li key="undo" {...rowMotion} className="overflow-hidden">
+      <div className="flex min-h-14 items-center justify-between gap-4 py-2" role="status">
+        <p className="type-caption text-muted">{t.checkout.removed(t.oils.items[removed.item.oilId].name)}</p>
+        <button
+          type="button"
+          onClick={undo}
+          className="-me-2 min-h-11 cursor-pointer rounded-full px-3 type-label text-olive-700 underline underline-offset-4 hover:text-ink"
+        >
+          {t.checkout.undo}
+        </button>
+      </div>
+    </motion.li>
+  );
 
   if (items.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-5 py-12 text-center">
-        <svg viewBox="8 -4 116 156" aria-hidden="true" className="h-16 w-auto opacity-60">
-          <path d={DROP_PATH} fill="var(--color-cream-200)" stroke="var(--color-leaf-300)" strokeWidth="3" />
-        </svg>
-        <p className={cn("type-body", errorEmpty ? "text-clay-600" : "text-muted")}>{t.checkout.empty}</p>
-        <a
-          href="#oils"
-          onClick={() => setBasketOpen(false)}
-          className="type-label text-olive-700 underline underline-offset-4 hover:text-ink"
-        >
-          {t.checkout.emptyCta}
-        </a>
-      </div>
+      <>
+        {undoRow && <ul>{undoRow}</ul>}
+        <div className="flex flex-col items-center gap-5 py-12 text-center">
+          <svg viewBox="8 -4 116 156" aria-hidden="true" className="h-16 w-auto opacity-60">
+            <path d={DROP_PATH} fill="var(--color-cream-200)" stroke="var(--color-leaf-300)" strokeWidth="3" />
+          </svg>
+          <p className={cn("type-body", errorEmpty ? "text-clay-600" : "text-muted")}>{t.checkout.empty}</p>
+          <a
+            href="#oils"
+            onClick={() => setBasketOpen(false)}
+            className="type-label text-olive-700 underline underline-offset-4 hover:text-ink"
+          >
+            {t.checkout.emptyCta}
+          </a>
+        </div>
+      </>
     );
   }
 
+  const rows = items.map((item, index) => (
+    <motion.li key={`${item.oilId}-${item.size}`} {...rowMotion} className="overflow-hidden">
+      <BasketLine item={item} swipe={swipe} onRemove={() => removeAt(item, index)} />
+    </motion.li>
+  ));
+  // Undo sits exactly where the removed line was
+  if (removed && undoRow) rows.splice(Math.min(removed.index, rows.length), 0, undoRow);
+
   return (
     <ul className="flex flex-col divide-y divide-cream-200">
-      {items.map((item) => {
-        const oil = OILS.find((o) => o.id === item.oilId)!;
-        const name = t.oils.items[item.oilId].name;
-        return (
-          <li key={`${item.oilId}-${item.size}`} className="flex gap-4 py-4">
-            <div className="grid h-24 w-20 shrink-0 place-items-center rounded-md bg-cream-200">
-              <div className="w-8">
-                <Bottle glass={oil.glass} />
-              </div>
-            </div>
-            <div className="flex min-w-0 flex-1 flex-col gap-2">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <p className="type-label">{name}</p>
-                  <p className="type-caption text-muted">
-                    {item.size} · {formatPrice(priceOf(item.oilId, item.size), locale)}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => remove(item.oilId, item.size)}
-                  aria-label={t.checkout.remove(name)}
-                  className="-me-2 -mt-2 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-muted hover:bg-cream-200 hover:text-clay-600"
-                >
-                  <Trash2 className="size-4" strokeWidth={1.75} />
-                </button>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1" role="group" aria-label={`${t.drawer.quantity}, ${name}`}>
-                  <QtyButton label={t.drawer.fewer} disabled={item.qty <= 1} onClick={() => setQty(item.oilId, item.size, item.qty - 1)}>
-                    <Minus className="size-3.5" strokeWidth={2} />
-                  </QtyButton>
-                  <span className="w-7 text-center type-label tabular-nums" aria-live="polite">
-                    {item.qty}
-                  </span>
-                  <QtyButton label={t.drawer.more} disabled={item.qty >= MAX_QTY} onClick={() => setQty(item.oilId, item.size, item.qty + 1)}>
-                    <Plus className="size-3.5" strokeWidth={2} />
-                  </QtyButton>
-                </div>
-                <p className="type-label tabular-nums">{formatPrice(priceOf(item.oilId, item.size) * item.qty, locale)}</p>
-              </div>
-            </div>
-          </li>
-        );
-      })}
+      <AnimatePresence initial={false}>{rows}</AnimatePresence>
     </ul>
+  );
+}
+
+/** Swipe past 40% of the row toward the start edge, or flick, and the line goes. */
+const SWIPE_DISTANCE = 0.4;
+const SWIPE_VELOCITY = 500; // px/s
+
+/**
+ * One basket line. On touch screens with the bottom sheet, it can be swiped toward the start edge
+ * (left, or right in Arabic) to remove it, like iOS lists. The bin button stays: the swipe is a shortcut,
+ * never the only way. Track: the row is the finger (MotionValue, no re-render). Release: a spring seeded
+ * with the finger's speed. The wrong direction rubber-bands. Reduced motion: tracking stays (it is the
+ * visitor's own movement); the release settles without bounce and the line fades instead of flying out.
+ */
+function BasketLine({ item, swipe, onRemove }: { item: BasketItem; swipe: boolean; onRemove: () => void }) {
+  const { setQty } = useBasket();
+  const { t, dir, locale } = useLanguage();
+  const reduce = useReducedMotion();
+  const ref = useRef<HTMLDivElement>(null);
+  const x = useMotionValue(0);
+  const toStart = dir === "rtl" ? 1 : -1; // sign of x when moving toward the start edge
+  // The "remove" hint behind the row is linked to the drag itself, so it is always exactly as revealed as the row has moved
+  const hintOpacity = useTransform(x, (v) => Math.min(1, Math.max(0, (v * toStart) / 72)));
+  const oil = OILS.find((o) => o.id === item.oilId)!;
+  const name = t.oils.items[item.oilId].name;
+
+  const onDragEnd = (_: PointerEvent, info: PanInfo) => {
+    const width = ref.current?.offsetWidth ?? 320;
+    const distance = info.offset.x * toStart;
+    const speed = info.velocity.x * toStart;
+    if (distance > width * SWIPE_DISTANCE || (speed > SWIPE_VELOCITY && distance > 24)) {
+      if (reduce) return onRemove();
+      // Leave at the finger's speed, then the list closes the gap
+      animate(x, toStart * width, { type: "spring", duration: 0.3, bounce: 0, velocity: info.velocity.x }).then(onRemove);
+    } else {
+      // Not far enough: snap back quickly; a drag applied force, so a slight bounce is physical
+      animate(x, 0, reduce ? { duration: 0.2, ease: EASE_OUT } : { type: "spring", duration: 0.35, bounce: 0.2, velocity: info.velocity.x });
+    }
+  };
+
+  return (
+    <div ref={ref} className="relative">
+      {swipe && (
+        <motion.div
+          aria-hidden="true"
+          className="absolute inset-0 flex items-center justify-end gap-2 px-4 text-ink"
+          style={{ opacity: hintOpacity }}
+        >
+          <Trash2 className="size-4" strokeWidth={1.75} />
+          <span className="type-label">{t.checkout.remove(name)}</span>
+        </motion.div>
+      )}
+      <motion.div
+        className="relative flex gap-4 bg-cream-50 py-4"
+        style={{ x, touchAction: "pan-y" }}
+        drag={swipe ? "x" : false}
+        dragDirectionLock
+        dragConstraints={{ left: 0, right: 0 }}
+        // Free (1:1) toward the start edge, resistance the other way
+        dragElastic={dir === "rtl" ? { left: 0.2, right: 1 } : { left: 1, right: 0.2 }}
+        dragMomentum={false}
+        onDragEnd={onDragEnd}
+      >
+        <div className="grid h-24 w-20 shrink-0 place-items-center rounded-md bg-cream-200">
+          <div className="w-8">
+            <Bottle glass={oil.glass} />
+          </div>
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <p className="type-label">{name}</p>
+              <p className="type-caption text-muted">
+                {item.size} · {formatPrice(priceOf(item.oilId, item.size), locale)}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onRemove}
+              aria-label={t.checkout.remove(name)}
+              className="-me-2 -mt-2 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-muted hover:bg-cream-200 hover:text-clay-600"
+            >
+              <Trash2 className="size-4" strokeWidth={1.75} />
+            </button>
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1" role="group" aria-label={`${t.drawer.quantity}, ${name}`}>
+              <QtyButton label={t.drawer.fewer} disabled={item.qty <= 1} onClick={() => setQty(item.oilId, item.size, item.qty - 1)}>
+                <Minus className="size-3.5" strokeWidth={2} />
+              </QtyButton>
+              <span className="w-7 text-center type-label tabular-nums" aria-live="polite">
+                {item.qty}
+              </span>
+              <QtyButton label={t.drawer.more} disabled={item.qty >= MAX_QTY} onClick={() => setQty(item.oilId, item.size, item.qty + 1)}>
+                <Plus className="size-3.5" strokeWidth={2} />
+              </QtyButton>
+            </div>
+            <p className="type-label tabular-nums">{formatPrice(priceOf(item.oilId, item.size) * item.qty, locale)}</p>
+          </div>
+        </div>
+      </motion.div>
+    </div>
   );
 }
 
@@ -531,7 +709,8 @@ function DoneStep({ orderId, total, name }: { orderId: string; total: number; na
       <p className="max-w-[340px] type-body text-muted">{t.checkout.doneText(name)}</p>
       <div className="flex flex-col items-center gap-1 rounded-md bg-cream-200 px-6 py-4">
         <span className="type-eyebrow text-gold-700">{t.checkout.orderNumber}</span>
-        <span className="font-brand text-[2rem] leading-none font-semibold tracking-wide" dir="ltr">
+        {/* Selectable and copyable: Vaul turns off text selection in the drawer and would drag instead */}
+        <span data-vaul-no-drag className="font-brand text-[2rem] leading-none font-semibold tracking-wide select-text" dir="ltr">
           {orderId}
         </span>
       </div>
@@ -588,6 +767,8 @@ type FieldProps = {
   id: string;
   "aria-invalid"?: boolean;
   "aria-describedby"?: string;
+  /** Pressing in a field selects text or scrolls a textarea; it never starts dragging the drawer */
+  "data-vaul-no-drag": true;
   className: string;
 };
 
@@ -613,6 +794,7 @@ function Field({
         id,
         "aria-invalid": error ? true : undefined,
         "aria-describedby": describedBy,
+        "data-vaul-no-drag": true,
         className:
           "h-12 w-full rounded-sm border-[1.5px] border-muted bg-cream-50 px-4 type-body text-ink placeholder:text-muted/70 aria-invalid:border-clay-600",
       })}

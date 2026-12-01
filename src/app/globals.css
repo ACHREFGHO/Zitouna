@@ -136,6 +136,20 @@
   }
 }
 
+/* Drawer handle (Vaul's <Drawer.Handle>): the 40 × 4 leaf bar from the design, with Vaul's 44px hit area
+   around it. Doubled selector because Vaul injects its own grey handle style after this stylesheet. */
+[data-vaul-drawer] [data-vaul-handle] {
+  width: 40px;
+  height: 4px;
+  margin-top: 12px;
+  opacity: 1;
+  background: var(--color-leaf-300);
+  cursor: grab;
+}
+[data-vaul-drawer] [data-vaul-handle]:active {
+  cursor: grabbing;
+}
+
 /* Vaul ships no reduced-motion rule: its drawers would still slide. DESIGN.md says fades only.
    !important because Vaul injects its own, more specific, animation rules at runtime.
    Dragging still follows the finger: that motion is the visitor's own. */

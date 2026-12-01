@@ -104,13 +104,14 @@ function BasketButton() {
         )}
       </AnimatePresence>
 
+      {/* Pops only when something was added (pulse), as the drop lands; not on load or removal */}
       {count > 0 && (
         <motion.span
-          key={count}
+          key={pulse}
           className="absolute -top-1 -end-1 grid min-w-[18px] place-items-center rounded-full bg-gold-500 px-1 text-[11px] leading-[18px] font-semibold text-ink"
-          initial={reduce ? false : { scale: 1 }}
-          animate={reduce ? undefined : { scale: [1, 1.4, 1] }}
-          transition={{ duration: 0.35, delay: 0.45, ease: "easeOut" }}
+          initial={false}
+          animate={reduce || pulse === 0 ? undefined : { scale: [1, 1.15, 1] }}
+          transition={{ duration: 0.25, delay: 0.45, ease: [0.23, 1, 0.32, 1] }}
         >
           {count}
         </motion.span>
@@ -171,17 +172,17 @@ export function SiteHeader() {
         </div>
       </div>
 
-      {/* Mobile menu */}
+      {/* Mobile menu: a panel laid over the page (doesn't push it down), revealed from the top edge */}
       <AnimatePresence>
         {menuOpen && (
           <motion.nav
             id="mobile-menu"
             aria-label={t.nav.main}
-            className="overflow-hidden border-t border-cream-200 lg:hidden"
-            initial={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
-            animate={reduce ? { opacity: 1 } : { height: "auto", opacity: 1 }}
-            exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
-            transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+            className="absolute inset-x-0 top-full border-y border-cream-200 bg-cream-50 lg:hidden"
+            initial={reduce ? { opacity: 0 } : { clipPath: "inset(0 0 100% 0)" }}
+            animate={reduce ? { opacity: 1 } : { clipPath: "inset(0 0 0% 0)" }}
+            exit={reduce ? { opacity: 0 } : { clipPath: "inset(0 0 100% 0)" }}
+            transition={{ duration: 0.25, ease: [0.23, 1, 0.32, 1] }}
           >
             <ul className="shell flex flex-col gap-1 py-4">
               {links.map((l) => (

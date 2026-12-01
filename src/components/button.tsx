@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 /** Pill button. Press: scale 0.97 in 160ms (DESIGN.md → Motion). */
 export const buttonStyles = cva(
-  "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full px-6 py-3 type-label whitespace-nowrap transition-[transform,background-color,color,border-color] duration-150 ease-out select-none active:scale-[0.97] disabled:pointer-events-none disabled:opacity-60 motion-reduce:transition-none motion-reduce:active:scale-100",
+  "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full px-6 py-3 type-label whitespace-nowrap transition-[scale,background-color,color,border-color] duration-150 ease-oil select-none active:scale-[0.97] disabled:pointer-events-none disabled:opacity-60 motion-reduce:transition-none motion-reduce:active:scale-100",
   {
     variants: {
       variant: {

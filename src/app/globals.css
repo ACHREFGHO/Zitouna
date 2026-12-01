@@ -18,6 +18,14 @@
   --shadow-soft: 0 12px 32px -12px rgb(34 38 26 / 0.25);
 
   --ease-oil: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Harvest seal: the ring of text turns once every 30s (CSS, so it stays on the compositor) */
+  --animate-seal-spin: seal-spin 30s linear infinite;
+  @keyframes seal-spin {
+    to {
+      rotate: 360deg;
+    }
+  }
 }
 
 /* Fonts switch with the language: Cormorant + Instrument Sans for English and French,
@@ -125,6 +133,28 @@
   /* Visitors who already saw the welcome screen this session never see it flash */
   html[data-intro="seen"] [data-intro-overlay] {
     display: none;
+  }
+}
+
+/* Vaul ships no reduced-motion rule: its drawers would still slide. DESIGN.md says fades only.
+   !important because Vaul injects its own, more specific, animation rules at runtime.
+   Dragging still follows the finger: that motion is the visitor's own. */
+@media (prefers-reduced-motion: reduce) {
+  [data-vaul-drawer][data-state="open"] {
+    animation-name: zt-fade-in !important;
+  }
+  [data-vaul-drawer][data-state="closed"] {
+    animation-name: zt-fade-out !important;
+  }
+}
+@keyframes zt-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes zt-fade-out {
+  to {
+    opacity: 0;
   }
 }
 

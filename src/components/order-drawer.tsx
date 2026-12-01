@@ -94,7 +94,8 @@ export function OrderDrawer() {
             <Button
               className="min-h-13 w-full"
               onClick={() => {
-                add(oil, qty, size);
+                // Feedback (drop into the basket, toast) waits until the sheet has mostly gone
+                add(oil, qty, size, { afterDrawerClose: true });
                 setDrawerOpen(false);
               }}
             >
@@ -140,7 +141,7 @@ function StepButton({
       aria-label={label}
       onClick={onClick}
       disabled={disabled}
-      className="grid size-11 place-items-center rounded-full border-[1.5px] border-muted text-ink transition-[transform,opacity] duration-150 active:scale-[0.94] disabled:opacity-40 motion-reduce:active:scale-100"
+      className="grid size-11 place-items-center rounded-full border-[1.5px] border-muted text-ink transition-[scale,opacity] duration-150 ease-oil active:scale-[0.97] disabled:opacity-40 motion-reduce:active:scale-100"
     >
       {children}
     </button>

@@ -7,56 +7,65 @@ import { DROP_PATH, LEAF_PATH } from "@/components/logo";
 import { INTRO_STORAGE_KEY as STORAGE_KEY } from "@/lib/intro";
 
 /**
- * Welcome screen, shown once per visit (sessionStorage). About 4.5s:
+ * Welcome screen, shown once per visit (sessionStorage). About 3.5s:
  * 0.0  a thin stream of oil pours from the top of the screen
- * 0.6  the golden drop forms, squashes softly, ripples spread; a warm sun glow rises behind
- * 1.1  the leaf grows, the light catches the drop; faint Tunisian stars appear
- * 1.5  "Zitouna" sharpens out of a blur, letter by letter
- * 2.3  زيتونة appears in Arabic; then "Cold-pressed in Sfax, Tunisia" settles into place
- * 4.5  the screen lifts like a curtain with a gold edge; the hero plays underneath
+ * 0.45 the golden drop forms, squashes softly, ripples spread; a warm sun glow rises behind
+ * 0.9  the leaf grows, the light catches the drop; faint Tunisian stars appear
+ * 1.2  "Zitouna" sharpens out of a blur, letter by letter
+ * 1.9  زيتونة appears in Arabic; then "Cold-pressed in Sfax, Tunisia" settles into place
+ * 3.5  the screen lifts like a curtain (0.7s) with a gold edge; the hero plays underneath
  * Skippable (button or Escape). Reduced motion: a still logo, then a fade.
  */
 
 const EASE = [0.22, 1, 0.36, 1] as const;
+const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 const CURTAIN = [0.76, 0, 0.24, 1] as const;
 
-const IntroContext = createContext<{ done: boolean }>({ done: true });
+/**
+ * done:   the welcome screen has finished (or was skipped, or was already seen this session)
+ * played: it actually played on this page load, so the hero waits for the curtain
+ */
+const IntroContext = createContext<{ done: boolean; played: boolean }>({ done: true, played: false });
 
 export function useIntro() {
   return useContext(IntroContext);
 }
 
+/** The boot script (lib/intro.ts) marks <html> before the first paint when the intro was already seen. */
+function alreadySeen() {
+  return document.documentElement.dataset.intro === "seen";
+}
+
 export function IntroProvider({ children }: { children: React.ReactNode }) {
-  const [done, setDone] = useState(false);
+  // "pending": not known yet (server render and hydration show the overlay, hidden by CSS if seen)
+  const [phase, setPhase] = useState<"pending" | "playing" | "skipped" | "done">("pending");
 
   useEffect(() => {
-    try {
-      if (sessionStorage.getItem(STORAGE_KEY)) setDone(true);
-    } catch {
-      setDone(true);
-    }
+    setPhase(alreadySeen() ? "skipped" : "playing");
   }, []);
 
   const finish = useCallback(() => {
     try {
       sessionStorage.setItem(STORAGE_KEY, "1");
     } catch {}
-    setDone(true);
+    setPhase("done");
   }, []);
 
+  const done = phase === "done" || phase === "skipped";
   return (
-    <IntroContext.Provider value={{ done }}>
+    <IntroContext.Provider value={{ done, played: phase === "done" }}>
       {children}
-      <AnimatePresence>{!done && <Intro key="intro" onFinish={finish} />}</AnimatePresence>
+      {/* Already seen: unmount at once, with no exit animation and no scroll lock */}
+      {phase !== "skipped" && <AnimatePresence>{!done && <Intro key="intro" onFinish={finish} />}</AnimatePresence>}
     </IntroContext.Provider>
   );
 }
 
 function Intro({ onFinish }: { onFinish: () => void }) {
   const reduce = useReducedMotion();
-  const { t, locale } = useLanguage();
+  const { t } = useLanguage();
   const finished = useRef(false);
-  const minDuration = reduce ? 900 : 4500;
+  const minDuration = reduce ? 900 : 3500;
 
   const finish = useCallback(() => {
     if (finished.current) return;
@@ -65,6 +74,9 @@ function Intro({ onFinish }: { onFinish: () => void }) {
   }, [onFinish]);
 
   useEffect(() => {
+    // Returning visitor: the overlay is hidden by CSS and is about to unmount. Leave the page alone.
+    if (alreadySeen()) return;
+
     const root = document.documentElement;
     const previous = root.style.overflow;
     root.style.overflow = "hidden";
@@ -88,11 +100,11 @@ function Intro({ onFinish }: { onFinish: () => void }) {
 
   const letters: Variants = {
     hidden: {},
-    show: { transition: { staggerChildren: 0.08, delayChildren: reduce ? 0 : 1.5 } },
+    show: { transition: { staggerChildren: 0.07, delayChildren: reduce ? 0 : 1.2 } },
   };
   const letter: Variants = {
     hidden: reduce ? { opacity: 1 } : { opacity: 0, y: "0.45em", filter: "blur(10px)" },
-    show: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: 0.9, ease: EASE } },
+    show: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: 0.8, ease: EASE } },
   };
   const at = (delay: number, duration = 0.6) => ({ duration: reduce ? 0 : duration, delay: reduce ? 0 : delay, ease: EASE });
 
@@ -103,7 +115,8 @@ function Intro({ onFinish }: { onFinish: () => void }) {
       aria-label={t.intro.welcome}
       className="fixed inset-0 z-[100] overflow-hidden bg-cream-50"
       exit={reduce ? { opacity: 0 } : { y: "-100%" }}
-      transition={reduce ? { duration: 0.35 } : { duration: 0.95, ease: CURTAIN, delay: 0.25 }}
+      // The curtain moves across the screen, so a strong ease-in-out; it starts the moment the intro ends
+      transition={reduce ? { duration: 0.35 } : { duration: 0.7, ease: CURTAIN }}
     >
       {/* Faint Tunisian eight-point stars */}
       <motion.svg
@@ -111,7 +124,7 @@ function Intro({ onFinish }: { onFinish: () => void }) {
         className="absolute inset-0 size-full"
         initial={reduce ? false : { opacity: 0, scale: 1.06 }}
         animate={{ opacity: 0.08, scale: 1 }}
-        transition={at(1.0, 2.4)}
+        transition={at(0.8, 2.0)}
       >
         <defs>
           <pattern id="intro-khatam" width="64" height="64" patternUnits="userSpaceOnUse">
@@ -125,24 +138,24 @@ function Intro({ onFinish }: { onFinish: () => void }) {
         <rect width="100%" height="100%" fill="url(#intro-khatam)" />
       </motion.svg>
 
-      {/* Warm sun glow rising behind the drop */}
+      {/* Warm sun glow rising behind the drop (transform + opacity only: the blur is expensive to repaint) */}
       <motion.div
         aria-hidden="true"
         className="absolute top-1/2 left-1/2 size-[560px] rounded-full bg-gold-500 blur-3xl"
-        style={{ x: "-50%", y: "-62%" }}
-        initial={reduce ? { opacity: 0.12 } : { opacity: 0, scale: 0.6, top: "70%" }}
-        animate={{ opacity: 0.14, scale: 1, top: "50%" }}
-        transition={at(0.5, 2.6)}
+        style={{ x: "-50%" }}
+        initial={reduce ? { opacity: 0.12, y: "-62%" } : { opacity: 0, y: "-30%" }}
+        animate={{ opacity: 0.14, y: "-62%" }}
+        transition={at(0.4, 2.0)}
       />
 
-      {/* A thin stream of oil pours down into the drop */}
+      {/* A thin stream of oil pours down into the drop (falling: gravity, so it accelerates) */}
       {!reduce && (
         <div aria-hidden="true" className="absolute top-0 left-1/2 h-[calc(50%-9.75rem)] w-[3px] -translate-x-1/2 overflow-hidden sm:h-[calc(50%-10.9rem)]">
           <motion.div
             className="h-full w-full rounded-full bg-gold-500"
             initial={{ y: "-100%" }}
             animate={{ y: ["-100%", "0%", "100%"] }}
-            transition={{ duration: 0.9, times: [0, 0.55, 1], ease: [0.55, 0, 1, 0.45] }}
+            transition={{ duration: 0.75, times: [0, 0.55, 1], ease: [0.55, 0, 1, 0.45] }}
           />
         </div>
       )}
@@ -150,12 +163,12 @@ function Intro({ onFinish }: { onFinish: () => void }) {
       <motion.div
         className="relative flex h-full flex-col items-center justify-center px-6 text-center"
         exit={reduce ? undefined : { opacity: 0, scale: 0.97 }}
-        transition={{ duration: 0.35, ease: "easeIn" }}
+        transition={{ duration: 0.25, ease: EASE_OUT }}
       >
         {/* The golden drop forms, squashes, grows its leaf */}
         <div className="relative">
           {!reduce &&
-            [0, 0.18].map((d, i) => (
+            [0, 0.15].map((d, i) => (
               <motion.span
                 key={i}
                 aria-hidden="true"
@@ -163,7 +176,7 @@ function Intro({ onFinish }: { onFinish: () => void }) {
                 style={{ x: "-50%" }}
                 initial={{ scale: 0.3, opacity: 0 }}
                 animate={{ scale: [0.3, 1.6], opacity: [0, 0.9, 0] }}
-                transition={{ duration: 1.2, delay: 0.75 + d, ease: "easeOut" }}
+                transition={{ duration: 1.0, delay: 0.62 + d, ease: EASE_OUT }}
               />
             ))}
           <motion.svg
@@ -171,13 +184,13 @@ function Intro({ onFinish }: { onFinish: () => void }) {
             aria-hidden="true"
             className="relative h-28 w-auto overflow-visible sm:h-32"
             style={{ originY: 1 }}
-            initial={reduce ? false : { scale: 0, opacity: 0 }}
+            initial={reduce ? false : { scale: 0.6, opacity: 0 }}
             animate={reduce ? undefined : { scale: 1, opacity: 1, scaleX: [1, 1.12, 0.96, 1], scaleY: [1, 0.88, 1.05, 1] }}
             transition={{
-              scale: { duration: 0.35, delay: 0.55, ease: [0.34, 1.3, 0.64, 1] },
-              opacity: { duration: 0.15, delay: 0.55 },
-              scaleX: { duration: 0.55, delay: 0.75, times: [0, 0.3, 0.65, 1] },
-              scaleY: { duration: 0.55, delay: 0.75, times: [0, 0.3, 0.65, 1] },
+              scale: { duration: 0.3, delay: 0.45, ease: EASE_OUT },
+              opacity: { duration: 0.15, delay: 0.45 },
+              scaleX: { duration: 0.5, delay: 0.62, times: [0, 0.3, 0.65, 1] },
+              scaleY: { duration: 0.5, delay: 0.62, times: [0, 0.3, 0.65, 1] },
             }}
           >
             <path d={DROP_PATH} fill="var(--color-gold-500)" />
@@ -185,9 +198,9 @@ function Intro({ onFinish }: { onFinish: () => void }) {
               d={LEAF_PATH}
               fill="var(--color-olive-700)"
               style={{ transformBox: "fill-box", transformOrigin: "0% 50%" }}
-              initial={reduce ? false : { scale: 0, rotate: -30 }}
-              animate={{ scale: 1, rotate: 0 }}
-              transition={at(1.1, 0.55)}
+              initial={reduce ? false : { scale: 0.4, opacity: 0, rotate: -30 }}
+              animate={{ scale: 1, opacity: 1, rotate: 0 }}
+              transition={at(0.9, 0.5)}
             />
             <motion.path
               d="M34 98 C 34 82, 42 68, 50 56"
@@ -197,7 +210,7 @@ function Intro({ onFinish }: { onFinish: () => void }) {
               strokeLinecap="round"
               initial={reduce ? false : { pathLength: 0, opacity: 0 }}
               animate={{ pathLength: 1, opacity: 0.55 }}
-              transition={at(1.3, 0.6)}
+              transition={at(1.05, 0.5)}
             />
           </motion.svg>
         </div>
@@ -225,16 +238,17 @@ function Intro({ onFinish }: { onFinish: () => void }) {
           className="mt-3 font-arabic text-[1.75rem] leading-none text-olive-700"
           initial={reduce ? false : { opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={at(2.3, 0.8)}
+          transition={at(1.9, 0.7)}
         >
           زيتونة
         </motion.p>
 
+        {/* Settles into place: transform, opacity and a light blur (no letter-spacing, which reflows text) */}
         <motion.p
           className="mt-6 type-eyebrow text-gold-700"
-          initial={reduce ? false : { opacity: 0, letterSpacing: locale === "ar" ? "0em" : "0.45em" }}
-          animate={{ opacity: 1, letterSpacing: locale === "ar" ? "0em" : "0.16em" }}
-          transition={at(2.7, 1.2)}
+          initial={reduce ? false : { opacity: 0, y: 6, filter: "blur(4px)" }}
+          animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+          transition={at(2.2, 0.9)}
         >
           {t.intro.place}
         </motion.p>
@@ -257,7 +271,7 @@ function Intro({ onFinish }: { onFinish: () => void }) {
         initial={{ opacity: 0 }}
         animate={{ opacity: 0 }}
         exit={reduce ? undefined : { opacity: 1 }}
-        transition={{ duration: 0.2 }}
+        transition={{ duration: 0.15 }}
       />
 
       <button

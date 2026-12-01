@@ -30,12 +30,13 @@ export function ProductCard({ oil, index }: { oil: Oil; index: number }) {
   return (
     <motion.article
       ref={ref}
-      className="flex flex-col gap-4 rounded-md bg-cream-200 p-6 transition-shadow duration-300 hover:shadow-soft"
+      // Entrance (rise + fade, staggered together) is Motion's transform; the hover lift is the CSS
+      // `translate` property, so the stagger delay never slows the hover and Tailwind gates it to real pointers.
+      className="flex flex-col gap-4 rounded-md bg-cream-200 p-6 transition-[translate,box-shadow] duration-300 ease-oil hover:-translate-y-1 hover:shadow-soft motion-reduce:hover:translate-y-0"
       initial={reduce ? { opacity: 0 } : { opacity: 0, y: 12 }}
       whileInView={{ opacity: 1, y: 0 }}
-      whileHover={reduce ? undefined : { y: -4 }}
       viewport={{ once: true, amount: 0.25 }}
-      transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1], opacity: { duration: 0.5, delay: index * 0.08 } }}
+      transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1], delay: index * 0.07 }}
       onHoverStart={() => setHovered(true)}
       onHoverEnd={() => setHovered(false)}
     >

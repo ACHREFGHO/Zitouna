@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useState, useTransition } from "react";
 import { Drawer } from "vaul";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion, type Variants } from "motion/react";
 import { ArrowLeft, Minus, Plus, Trash2, X } from "lucide-react";
 import { placeOrder, type OrderField } from "@/app/actions";
 import { useBasket } from "@/components/basket-provider";
@@ -36,6 +36,27 @@ function validate(d: Details): OrderField[] {
   return f;
 }
 
+const STEP_ORDER: Step[] = ["basket", "details", "review", "done"];
+const EASE_OUT = [0.23, 1, 0.32, 1] as const;
+
+/**
+ * Step change: the old step leaves fast (120ms), the new one settles (200ms).
+ * Forward slides toward the reading direction's start, Back the other way; mirrored in Arabic.
+ * Reduced motion: a quick crossfade only.
+ */
+function stepVariants(rtl: boolean, reduce: boolean): Variants {
+  const offset = (forward: boolean) => (rtl ? -1 : 1) * (forward ? 16 : -16);
+  return {
+    enter: (forward: boolean) => (reduce ? { opacity: 0 } : { opacity: 0, x: offset(forward) }),
+    center: { opacity: 1, x: 0, transition: { duration: 0.2, ease: EASE_OUT } },
+    exit: (forward: boolean) => ({
+      opacity: 0,
+      ...(reduce ? {} : { x: -offset(forward) }),
+      transition: { duration: 0.12, ease: EASE_OUT },
+    }),
+  };
+}
+
 function useWideScreen() {
   const [wide, setWide] = useState(false);
   useEffect(() => {
@@ -57,7 +78,10 @@ export function BasketDrawer() {
   const { t, dir, locale } = useLanguage();
   const wide = useWideScreen();
   const reduce = useReducedMotion();
-  const [step, setStep] = useState<Step>("basket");
+  // Remember which way the flow moved, so Back slides the other way (spatial consistency)
+  const [{ step, forward }, setFlow] = useState<{ step: Step; forward: boolean }>({ step: "basket", forward: true });
+  const setStep = (next: Step) =>
+    setFlow((f) => ({ step: next, forward: STEP_ORDER.indexOf(next) >= STEP_ORDER.indexOf(f.step) }));
   const [details, setDetails] = useState<Details>(EMPTY_DETAILS);
   const [errors, setErrors] = useState<OrderField[]>([]);
   const [failed, setFailed] = useState(false);
@@ -159,13 +183,14 @@ export function BasketDrawer() {
 
           {/* Body */}
           <div className="flex-1 overflow-y-auto px-6 pb-4">
-            <AnimatePresence mode="wait" initial={false}>
+            <AnimatePresence mode="wait" initial={false} custom={forward}>
               <motion.div
                 key={step}
-                initial={reduce ? { opacity: 0 } : { opacity: 0, x: dir === "rtl" ? -16 : 16 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={reduce ? { opacity: 0 } : { opacity: 0, x: dir === "rtl" ? 16 : -16 }}
-                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                custom={forward}
+                variants={stepVariants(dir === "rtl", !!reduce)}
+                initial="enter"
+                animate="center"
+                exit="exit"
               >
                 {step === "basket" && <BasketStep errorEmpty={errors.includes("items")} />}
                 {step === "details" && <DetailsStep details={details} setDetails={setDetails} errors={errors} />}
@@ -313,6 +338,7 @@ function DetailsStep({
   errors: OrderField[];
 }) {
   const { t, locale } = useLanguage();
+  const reduce = useReducedMotion();
   const set = <K extends keyof Details>(key: K, value: Details[K]) => setDetails((d) => ({ ...d, [key]: value }));
   return (
     <form className="flex flex-col gap-5 py-2" onSubmit={(e) => e.preventDefault()} noValidate>
@@ -383,7 +409,13 @@ function DetailsStep({
       </label>
       <AnimatePresence initial={false}>
         {details.gift && (
-          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
+          <motion.div
+            initial={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
+            animate={reduce ? { opacity: 1 } : { height: "auto", opacity: 1 }}
+            exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
+            transition={{ duration: 0.25, ease: EASE_OUT }}
+            className="overflow-hidden"
+          >
             <Field label={t.checkout.giftMessage} hint={t.checkout.giftHint}>
               {(p) => (
                 <textarea
@@ -615,7 +647,7 @@ function QtyButton({
       aria-label={label}
       onClick={onClick}
       disabled={disabled}
-      className="grid size-11 cursor-pointer place-items-center rounded-full border-[1.5px] border-cream-200 text-ink transition-[scale,opacity] duration-150 hover:border-leaf-300 active:scale-[0.94] disabled:cursor-default disabled:opacity-40 motion-reduce:active:scale-100"
+      className="grid size-11 cursor-pointer place-items-center rounded-full border-[1.5px] border-cream-200 text-ink transition-[scale,opacity,border-color] duration-150 ease-oil hover:border-leaf-300 active:scale-[0.97] disabled:cursor-default disabled:opacity-40 motion-reduce:active:scale-100"
     >
       {children}
     </button>

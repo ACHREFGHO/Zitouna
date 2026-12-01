@@ -20,6 +20,10 @@ import {
 } from "@/lib/oils";
 
 const STORAGE_KEY = "zitouna-basket";
+/** Vaul closes in 500ms on a strong ease-out; by 350ms the sheet is almost gone. */
+const DRAWER_SETTLE_MS = 350;
+
+type AddOptions = { afterDrawerClose?: boolean };
 
 type BasketContextValue = {
   items: BasketItem[];
@@ -29,7 +33,7 @@ type BasketContextValue = {
   total: number;
   /** Increases every time something is added, so the header can replay its drop animation */
   pulse: number;
-  add: (oil: Oil, quantity?: number, size?: Size) => void;
+  add: (oil: Oil, quantity?: number, size?: Size, options?: AddOptions) => void;
   setQty: (oilId: Oil["id"], size: Size, qty: number) => void;
   remove: (oilId: Oil["id"], size: Size) => void;
   clear: () => void;
@@ -79,7 +83,7 @@ export function BasketProvider({ children }: { children: React.ReactNode }) {
   }, [items, loaded]);
 
   const add = useCallback(
-    (oil: Oil, quantity = 1, size: Size = DEFAULT_SIZE) => {
+    (oil: Oil, quantity = 1, size: Size = DEFAULT_SIZE, options?: AddOptions) => {
       setItems((prev) => {
         const existing = prev.find((i) => i.oilId === oil.id && i.size === size);
         if (existing) {
@@ -87,12 +91,18 @@ export function BasketProvider({ children }: { children: React.ReactNode }) {
         }
         return [...prev, { oilId: oil.id, size, qty: Math.min(MAX_QTY, quantity) }];
       });
-      setPulse((p) => p + 1);
       const line = `${quantity} × ${size} · ${formatPrice(priceOf(oil.id, size) * quantity, locale)}`;
-      toast(t.basket.added(t.oils.items[oil.id].name), {
-        description: line,
-        action: { label: t.basket.view, onClick: () => setBasketOpen(true) },
-      });
+      const feedback = () => {
+        setPulse((p) => p + 1);
+        toast(t.basket.added(t.oils.items[oil.id].name), {
+          description: line,
+          action: { label: t.basket.view, onClick: () => setBasketOpen(true) },
+        });
+      };
+      // From the order drawer: wait until the sheet has mostly slid away, so the drop into the
+      // basket isn't hidden behind the overlay and the toast doesn't cross the sheet going down.
+      if (options?.afterDrawerClose) setTimeout(feedback, DRAWER_SETTLE_MS);
+      else feedback();
     },
     [t, locale],
   );

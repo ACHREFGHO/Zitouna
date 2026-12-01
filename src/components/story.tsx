@@ -60,7 +60,11 @@ export function Story() {
               rotate: [0, 28, -12, 18, -6],
               opacity: [0, 0.9, 0.9, 0.9, 0],
             }}
-            transition={{ duration: l.duration, delay: l.delay, ease: "linear", repeat: Infinity }}
+            transition={{
+              // The sway eases through each turn like a leaf on the wind; the fall itself stays steady
+              default: { duration: l.duration, delay: l.delay, ease: "easeInOut", repeat: Infinity },
+              y: { duration: l.duration, delay: l.delay, ease: "linear", repeat: Infinity },
+            }}
           >
             <path d={LEAF} fill={l.fill} />
           </motion.svg>

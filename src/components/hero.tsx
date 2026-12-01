@@ -19,17 +19,19 @@ const EASE = [0.22, 1, 0.36, 1] as const;
  */
 /** Plays (again) once the welcome screen starts lifting, so the choreography is seen, not hidden behind it. */
 export function Hero() {
-  const { done } = useIntro();
-  return <HeroInner key={done ? "play" : "wait"} />;
+  const { done, played } = useIntro();
+  return <HeroInner key={done ? "play" : "wait"} afterIntro={played} />;
 }
 
-function HeroInner() {
+function HeroInner({ afterIntro }: { afterIntro: boolean }) {
   const reduce = useReducedMotion();
   const { t } = useLanguage();
 
+  // After the welcome screen, the text waits for the 0.7s curtain to clear;
+  // returning visitors (no welcome screen) see the headline almost at once.
   const group: Variants = {
     hidden: {},
-    show: { transition: { staggerChildren: 0.07, delayChildren: reduce ? 0 : 0.9 } },
+    show: { transition: { staggerChildren: 0.07, delayChildren: reduce ? 0 : afterIntro ? 0.6 : 0.15 } },
   };
   const item: Variants = {
     hidden: reduce ? { opacity: 0 } : { opacity: 0, y: 16 },

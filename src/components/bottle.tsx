@@ -38,7 +38,13 @@ export function Bottle({ glass = "var(--color-olive-700)", oil, filled = false, 
             opacity={0.45}
             initial={false}
             animate={{ y: filled ? 64 : 200 }}
-            transition={reduce ? { duration: 0 } : { duration: 0.7, ease: [0.45, 0, 0.55, 1] }}
+            transition={
+              reduce
+                ? { duration: 0 }
+                : filled
+                  ? { duration: 0.7, ease: [0.45, 0, 0.55, 1] } // pours in slowly
+                  : { duration: 0.35, ease: [0.23, 1, 0.32, 1] } // drains back quickly
+            }
           />
         </g>
       )}

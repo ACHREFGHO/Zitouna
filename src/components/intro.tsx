@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion, type Variants } from "motion/react";
 import { useLanguage } from "@/components/language-provider";
-import { DROP_PATH, LEAF_PATH } from "@/components/logo";
+import { DROP_PATH, LEAF_PATH, VEIN_PATH } from "@/components/logo";
 import { INTRO_STORAGE_KEY as STORAGE_KEY } from "@/lib/intro";
 
 /**
@@ -193,24 +193,29 @@ function Intro({ onFinish }: { onFinish: () => void }) {
               scaleY: { duration: 0.5, delay: 0.62, times: [0, 0.3, 0.65, 1] },
             }}
           >
-            <path d={DROP_PATH} fill="var(--color-gold-500)" />
+            <defs>
+              <mask id="zt-intro-leaf" maskUnits="userSpaceOnUse" x="8" y="-4" width="116" height="156">
+                <rect x="8" y="-4" width="116" height="156" fill="white" />
+                <motion.path
+                  d={LEAF_PATH}
+                  fill="black"
+                  style={{ transformBox: "fill-box", transformOrigin: "0% 100%" }}
+                  initial={reduce ? false : { scale: 0.4, opacity: 0, rotate: -20 }}
+                  animate={{ scale: 1, opacity: 1, rotate: 0 }}
+                  transition={at(0.9, 0.5)}
+                />
+              </mask>
+            </defs>
+            <path d={DROP_PATH} fill="var(--color-gold-500)" mask="url(#zt-intro-leaf)" />
             <motion.path
-              d={LEAF_PATH}
-              fill="var(--color-olive-700)"
-              style={{ transformBox: "fill-box", transformOrigin: "0% 50%" }}
-              initial={reduce ? false : { scale: 0.4, opacity: 0, rotate: -30 }}
-              animate={{ scale: 1, opacity: 1, rotate: 0 }}
-              transition={at(0.9, 0.5)}
-            />
-            <motion.path
-              d="M34 98 C 34 82, 42 68, 50 56"
+              d={VEIN_PATH}
               fill="none"
-              stroke="var(--color-cream-50)"
-              strokeWidth="6"
+              stroke="var(--color-gold-500)"
+              strokeWidth="3.2"
               strokeLinecap="round"
               initial={reduce ? false : { pathLength: 0, opacity: 0 }}
-              animate={{ pathLength: 1, opacity: 0.55 }}
-              transition={at(1.05, 0.5)}
+              animate={{ pathLength: 1, opacity: 1 }}
+              transition={at(1.3, 0.4)}
             />
           </motion.svg>
         </div>

@@ -2,7 +2,7 @@
 
 import { useId, useRef } from "react";
 import { useInView } from "motion/react";
-import { DROP_PATH, LEAF_PATH } from "@/components/logo";
+import { MARK_PATH, VEIN_PATH } from "@/components/logo";
 import { cn } from "@/lib/utils";
 
 /**
@@ -20,8 +20,8 @@ export function HarvestSeal({ className, label = "Harvest 2026, Sfax, Tunisia, c
         <circle cx="90" cy="90" r="86" fill="var(--color-cream-50)" stroke="var(--color-olive-700)" strokeWidth="1.5" />
         <circle cx="90" cy="90" r="50" fill="none" stroke="var(--color-leaf-300)" strokeWidth="1" />
         <g transform="translate(68 65) scale(0.34)">
-          <path d={DROP_PATH} fill="var(--color-gold-500)" />
-          <path d={LEAF_PATH} fill="var(--color-olive-700)" />
+          <path d={MARK_PATH} fill="var(--color-gold-500)" fillRule="evenodd" />
+          <path d={VEIN_PATH} fill="none" stroke="var(--color-gold-500)" strokeWidth="3.2" strokeLinecap="round" />
         </g>
       </svg>
       <svg

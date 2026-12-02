@@ -18,7 +18,7 @@ import { useBasket } from "@/components/basket-provider";
 import { Bottle } from "@/components/bottle";
 import { Button } from "@/components/button";
 import { useLanguage } from "@/components/language-provider";
-import { DROP_PATH, LEAF_PATH } from "@/components/logo";
+import { DROP_PATH } from "@/components/logo";
 import { formatPrice } from "@/lib/format";
 import { FREE_DELIVERY_FROM, GOVERNORATES, MAX_QTY, OILS, priceOf, type BasketItem } from "@/lib/oils";
 import { cn } from "@/lib/utils";
@@ -695,7 +695,6 @@ function DoneStep({ orderId, total, name }: { orderId: string; total: number; na
           }}
         >
           <path d={DROP_PATH} fill="var(--color-gold-500)" />
-          <path d={LEAF_PATH} fill="var(--color-olive-700)" />
           <motion.path
             d="M38 102 l14 14 l28 -30"
             fill="none"
